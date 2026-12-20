@@ -30,7 +30,7 @@ NDBus lets you hear a second Mac's system audio through your main Mac's DAC or s
   - Streams your Main Mac's microphone (in shared mode — other apps can still use it simultaneously) to the Remote Mac's virtual microphone.
   - Includes a zero-dependency C11 CoreAudio HAL virtual microphone driver (`NDBusMic.driver`, Universal `arm64` + `x86_64`) using a lock-free POSIX shared memory ring buffer.
   - Automatically falls back to **BlackHole 2ch** if preferred or if the HAL driver is not installed.
-  - Optional Apple Voice Processing (noise & echo reduction, OFF by default for pure audio).
+  - Captures pure, unprocessed **32-bit Float Linear PCM** directly via CoreAudio AUHAL (`kAudioUnitSubType_HALOutput`) with zero DSP coloration.
 - **Zero-Config Thunderbolt Bridge Auto-Discovery**
   - Plug in a Thunderbolt cable between any two Macs — NDBus automatically detects `bridge0` (including default macOS `169.254.x.x` link-local addresses and custom bridge subnets), discovers the peer, and reconnects automatically after sleep/wake.
   - If both Macs start with the same role (for example, two MacBooks), NDBus detects the conflict and offers a one-click role switch button.
@@ -73,7 +73,7 @@ NDBus lets you hear a second Mac's system audio through your main Mac's DAC or s
 ### Recommended: Drag-and-Drop Install (No Terminal Required)
 
 1. Connect both Macs with a **Thunderbolt 3 / 4 / 5 cable**. No manual IP setup is required — macOS assigns `169.254.x.x` link-local addresses automatically.
-2. Open the latest **`NDBus-*.dmg`** from GitHub Releases and drag **`NDBus.app`** into **`Applications`**.
+2. Open the latest **`NDBus-*.dmg`** (a clean 2-icon **`NDBus.app → Applications`** installer) from GitHub Releases and drag **`NDBus.app`** into **`Applications`**.
 3. Launch **NDBus** on each Mac. The built-in **10-language Setup Guide** opens automatically and walks you through:
    1. Choosing **Main Mac** (plays audio & sends mic) or **Remote Mac** (captures audio & receives mic).
    2. Verifying the live Thunderbolt Bridge connection.
@@ -83,11 +83,11 @@ NDBus lets you hear a second Mac's system audio through your main Mac's DAC or s
 
 > **Optional fallback:** If you already use **BlackHole 2ch** (or if macOS refuses to load the built-in driver on a custom system), NDBus automatically detects `BlackHole 2ch` without extra configuration.
 
-> **Optional CLI installer:** You can also use `Install.command` from the `.zip` archive or run `Scripts/build-app.sh` from source.
+> **CLI scripts & standalone driver (`.zip`):** While `.dmg` provides a clean 2-icon drag-and-drop installer (with `NDBusMic.driver` bundled inside `NDBus.app` for one-click Setup Guide installation), the **`NDBus-*.zip`** release archive includes standalone CLI utilities (`Install.command`, `Uninstall.command`, `install-driver.sh`) and a standalone `NDBusMic.driver` bundle.
 
 ### Uninstalling
 
-Double-click **`Uninstall.command`** (or run `Scripts/Uninstall.command` from Terminal) to cleanly remove the app, LaunchAgent, optional virtual mic driver, and optional settings.
+Drag `NDBus.app` to the Trash, or run **`Uninstall.command`** from the **`NDBus-*.zip`** archive (or `Scripts/Uninstall.command` from source) to remove the app, LaunchAgent, optional virtual mic driver, and optional settings in one step.
 
 ---
 

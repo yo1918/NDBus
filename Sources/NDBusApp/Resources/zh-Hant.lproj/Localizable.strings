@@ -37,7 +37,6 @@
 "card.mic_title" = "本機麥克風 → %@";
 "card.mic_title_generic" = "本機麥克風 → 遠端 Mac";
 "card.input_device" = "麥克風";
-"card.voice_processing" = "降噪與回音消除 (Voice Processing)";
 
 /* 遠端 Mac 代理卡片 */
 "agent.peer_row" = "主 Mac";
@@ -162,3 +161,14 @@
 "signal.details_expand" = "顯示訊號路徑詳情";
 "signal.details_collapse" = "隱藏訊號路徑詳情";
 "signal.float_pcm" = "32-bit Float PCM";
+
+/* 即時 macOS 權限檢查 */
+"setup.perm_status_granted" = "已允許";
+"setup.perm_status_denied" = "未允許";
+"setup.perm_status_required" = "需要";
+"setup.perm_status_verify" = "待確認";
+"setup.perm_status_checking" = "檢查中";
+"setup.perm_recheck" = "重新檢查";
+"setup.perm_allow_button" = "請求權限";
+"setup.perm_open_settings" = "開啟設定";
+"setup.perm_tap_verify_note" = "在音訊開始傳輸或前往系統設定確認之前，macOS 不會預先公開系統音訊錄製的授權狀態。";

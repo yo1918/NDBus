@@ -26,7 +26,7 @@ struct SetupGuideView: View {
             footer(s, l10n: l10n)
         }
         .padding(22)
-        .frame(width: 536, height: 676)
+        .frame(width: 548, height: 736)
         .background(
             ZStack(alignment: .top) {
                 LinearGradient(
@@ -40,6 +40,12 @@ struct SetupGuideView: View {
             }
         )
         .preferredColorScheme(.dark)
+        .onAppear {
+            model.refreshPermissions()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.refreshPermissions()
+        }
     }
 
     // MARK: Header
@@ -188,33 +194,138 @@ struct SetupGuideView: View {
         }
     }
 
-    // MARK: Step 3 — Permissions
+    // MARK: Step 3 — Live macOS Permissions
 
     private func permissionsStep(_ s: PanelSnapshot, l10n: L10n) -> some View {
-        stepCard(l10n.string("setup.step3_title")) {
-            Text(l10n.string(s.role == .controller ? "setup.perm_controller_desc" : "setup.perm_agent_desc"))
-                .font(.system(size: 12))
-                .foregroundStyle(ObsidianPalette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
-                Button(l10n.string("setup.open_local_network")) {
-                    openSystemSettings(.privacyLocalNetwork)
+        let secondaryStatus = s.role == .controller ? s.permissions.microphone : s.permissions.systemAudioCapture
+        let showTapNote = s.role == .agent && secondaryStatus == .needsVerification
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(l10n.string("setup.step3_title"))
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(ObsidianPalette.textPrimary)
+                Spacer()
+                Button {
+                    model.refreshPermissions()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 9.5, weight: .semibold))
+                        Text(l10n.string("setup.perm_recheck"))
+                    }
                 }
                 .buttonStyle(ObsidianButtonStyle(variant: .compact))
+            }
+
+            VStack(spacing: 7) {
+                permissionRow(
+                    title: l10n.string("setup.open_local_network"),
+                    status: s.permissions.localNetwork,
+                    l10n: l10n,
+                    onRequest: { model.requestLocalNetworkPermission() },
+                    onOpenSettings: { openSystemSettings(.privacyLocalNetwork) }
+                )
+
                 if s.role == .controller {
-                    Button(l10n.string("setup.open_microphone")) {
-                        openSystemSettings(.privacyMicrophone)
-                    }
-                    .buttonStyle(ObsidianButtonStyle(variant: .compact))
+                    permissionRow(
+                        title: l10n.string("setup.open_microphone"),
+                        status: s.permissions.microphone,
+                        l10n: l10n,
+                        onRequest: { model.requestMicrophonePermission() },
+                        onOpenSettings: { openSystemSettings(.privacyMicrophone) }
+                    )
                 } else {
-                    Button(l10n.string("setup.open_audio_recording")) {
-                        openSystemSettings(.privacyAudioCapture)
-                    }
-                    .buttonStyle(ObsidianButtonStyle(variant: .compact))
+                    permissionRow(
+                        title: l10n.string("setup.open_audio_recording"),
+                        status: s.permissions.systemAudioCapture,
+                        l10n: l10n,
+                        onRequest: { model.requestSystemAudioCapturePermission() },
+                        onOpenSettings: { openSystemSettings(.privacyAudioCapture) }
+                    )
                 }
-                Spacer()
+            }
+
+            if showTapNote {
+                Text(l10n.string("setup.perm_tap_verify_note"))
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(ObsidianPalette.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ObsidianCardSurface(cornerRadius: 14))
+    }
+
+    private func permissionRow(
+        title: String,
+        status: PermissionStatus,
+        l10n: L10n,
+        onRequest: @escaping () -> Void,
+        onOpenSettings: @escaping () -> Void
+    ) -> some View {
+        let dotColor: Color = {
+            switch status {
+            case .granted: ObsidianPalette.mintPlatinum
+            case .denied: ObsidianPalette.roseClip
+            case .notDetermined: ObsidianPalette.warmAmber
+            case .needsVerification: ObsidianPalette.iceSapphire
+            case .checking: ObsidianPalette.titaniumSlate
+            }
+        }()
+        let pillTextColor: Color = {
+            switch status {
+            case .granted: ObsidianPalette.mintPlatinum
+            case .denied: ObsidianPalette.roseClip
+            case .notDetermined: ObsidianPalette.warmAmber
+            case .needsVerification: ObsidianPalette.iceSapphire
+            case .checking: ObsidianPalette.textSecondary
+            }
+        }()
+
+        return HStack(spacing: 8) {
+            OpticalStatusDot(color: dotColor, size: 6, haloSize: 12, active: status != .checking)
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(ObsidianPalette.textPrimary)
+                .lineLimit(1)
+
+            Text(Wording.permissionStatus(status, l10n: l10n))
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(pillTextColor)
+                .padding(.horizontal, 7.5)
+                .padding(.vertical, 2.5)
+                .background(Color(red: 0.082, green: 0.094, blue: 0.122), in: Capsule())
+                .overlay(Capsule().strokeBorder(dotColor.opacity(0.28), lineWidth: 0.7))
+                .lineLimit(1)
+                .fixedSize()
+
+            Spacer(minLength: 4)
+
+            switch status {
+            case .granted:
+                EmptyView()
+            case .checking:
+                ProgressView()
+                    .controlSize(.mini)
+            case .notDetermined:
+                Button(l10n.string("setup.perm_allow_button"), action: onRequest)
+                    .buttonStyle(ObsidianButtonStyle(variant: .compactProminent))
+                Button(l10n.string("setup.perm_open_settings"), action: onOpenSettings)
+                    .buttonStyle(ObsidianButtonStyle(variant: .compact))
+            case .denied, .needsVerification:
+                Button(l10n.string("setup.perm_open_settings"), action: onOpenSettings)
+                    .buttonStyle(ObsidianButtonStyle(variant: .compact))
+            }
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8.5)
+        .background(ObsidianPalette.troughFill.opacity(0.78), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.08), lineWidth: 0.7)
+        )
     }
 
     // MARK: Step 4 — Virtual Microphone
@@ -231,7 +342,7 @@ struct SetupGuideView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else if s.virtualMic == .ndbusMic || s.virtualMic == .blackHole {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 9) {
                     HStack(spacing: 8) {
                         OpticalStatusDot(color: ObsidianPalette.mintPlatinum, size: 6.5, haloSize: 13, active: true)
                         Text(Wording.virtualMic(s.virtualMic, streaming: s.virtualMicStreaming, l10n: l10n))
@@ -242,10 +353,37 @@ struct SetupGuideView: View {
                         .font(.system(size: 11.5))
                         .foregroundStyle(ObsidianPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button(l10n.string("setup.open_sound_settings")) {
-                        openSystemSettings(.soundInput)
+                    HStack(spacing: 8) {
+                        Button(l10n.string("setup.open_sound_settings")) {
+                            openSystemSettings(.soundInput)
+                        }
+                        .buttonStyle(ObsidianButtonStyle(variant: .compact))
+
+                        if s.virtualMic == .blackHole && s.canInstallEmbeddedDriver {
+                            Button {
+                                model.installVirtualMicDriver()
+                            } label: {
+                                HStack(spacing: 5) {
+                                    if s.isInstallingDriver {
+                                        ProgressView().controlSize(.mini)
+                                        Text(l10n.string("setup.vmic_installing"))
+                                    } else {
+                                        Image(systemName: "mic.badge.plus")
+                                        Text(l10n.string("setup.vmic_install_button"))
+                                    }
+                                }
+                            }
+                            .buttonStyle(ObsidianButtonStyle(variant: .compactProminent))
+                            .disabled(s.isInstallingDriver)
+                        }
+                        Spacer()
                     }
-                    .buttonStyle(ObsidianButtonStyle(variant: .compact))
+                    if let message = s.driverInstallMessage {
+                        Text(message)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(s.driverInstallFailed ? ObsidianPalette.roseClip : ObsidianPalette.mintPlatinum)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 9) {

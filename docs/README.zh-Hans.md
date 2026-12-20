@@ -27,7 +27,7 @@
   - **统一黑曜石丝绒暗色玻璃 UI**：与全新 `NDBus` 应用图标呼应的深色玻璃质感与水晶波形细节。
 - **双向麦克风共享（主 Mac 麦克风 → 远程 Mac 虚拟麦克风）**
   - 将主 Mac 麦克风以共享模式传输至远程 Mac 的虚拟麦克风（内置 C11 HAL 驱动 `NDBus Mic`，或自动回退至 `BlackHole 2ch`）。
-  - Apple Voice Processing 降噪与回声消除默认关闭（原音），可按需开启。
+  - 基于 CoreAudio AUHAL（`kAudioUnitSubType_HALOutput`）直接采集并传输无任何 DSP 染色的纯净无加工 **32-bit Float Linear PCM**。
 - **零配置自动发现与断线重连**
   - 用雷雳线连接两台 Mac 即可自动识别 `bridge0`（支持 macOS 默认 `169.254.x.x` 链路本地地址及自定义子网），休眠唤醒后自动重连。
   - 若两台 Mac 角色冲突，界面会提示并提供一键切换按钮。
@@ -46,11 +46,11 @@
 ## 快速开始
 
 1. 使用 **雷雳 3 / 4 / 5 数据线**直连两台 macOS 14.2+ Mac（无需手动设置 IP）。
-2. 打开 **`NDBus-*.dmg`**，将 **`NDBus.app`** 拖入 **`Applications`** 文件夹。
+2. 打开 **`NDBus-*.dmg`**（精简的 `NDBus.app → Applications` 双图标拖拽安装器），将 **`NDBus.app`** 拖入 **`Applications`** 文件夹。
 3. 在两台 Mac 上启动 NDBus，内置的 **10 语言设置指南**会自动打开，无需终端即可完成角色选择、网桥检测、权限设置以及内置虚拟麦克风驱动的一键安装。
 4. 在主 Mac 菜单栏打开总开关即可（若系统已安装 `BlackHole 2ch`，也会自动识别作为备用方案）。
 
-卸载时直接运行 `Uninstall.command`（如需命令行安装也可使用 `.zip` 中的 `Install.command`）。
+> **命令行脚本与独立驱动（`.zip`）：** `.dmg` 为纯净的双图标拖拽安装器（`NDBusMic.driver` 已内置于 `NDBus.app` 中，可在设置指南内一键安装）；命令行脚本（`Install.command`、`Uninstall.command`、`install-driver.sh`）与独立的 `NDBusMic.driver` 包含在 **`NDBus-*.zip`** 压缩包中。卸载时可运行 `.zip` 中的 `Uninstall.command`（或源码目录中的 `Scripts/Uninstall.command`）。
 
 ---
 

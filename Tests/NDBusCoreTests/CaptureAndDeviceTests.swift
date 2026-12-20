@@ -3,7 +3,7 @@ import CoreAudio
 import XCTest
 @testable import NDBusCore
 
-/// 실기 CoreAudio 장치 열거, Process Tap 설정(기본 unmuted·자기 앱 제외), 마이크 Voice Processing 토글.
+/// 실기 CoreAudio 장치 열거, Process Tap 설정(기본 unmuted·자기 앱 제외), 순수 AUHAL 마이크 캡처.
 final class CaptureAndDeviceTests: XCTestCase {
     func testLiveDeviceEnumerationOnThisMac() throws {
         let devices = try AudioDeviceManager.devices()
@@ -23,6 +23,21 @@ final class CaptureAndDeviceTests: XCTestCase {
         XCTAssertEqual(devices.filter(\.isDefaultOutput).count, 1)
         if let input = devices.first(where: \.isDefaultInput) { XCTAssertGreaterThan(input.inputChannels, 0) }
         XCTAssertFalse(devices.contains { $0.name.hasPrefix(AudioDeviceManager.privateDevicePrefix) }, "우리 탭 집계 장치는 목록에서 뺌")
+        XCTAssertFalse(devices.contains { AudioDeviceManager.isInternalVoiceProcessingAggregate(uid: $0.uid, name: $0.name) },
+                       "Apple VPIO 내부 임시 집계 장치는 목록에서 뺌")
+    }
+
+    func testInternalVoiceProcessingAggregateFilter() {
+        XCTAssertTrue(AudioDeviceManager.isInternalVoiceProcessingAggregate(
+            uid: "VPAUAggregateAudioDevice-0x12345678", name: "VPAUAggregateAudioDevice-0x12345678"))
+        XCTAssertTrue(AudioDeviceManager.isInternalVoiceProcessingAggregate(
+            uid: "VPAUAggregateAudioDevice-0xdeadbeef", name: "Aggregate"))
+        XCTAssertTrue(AudioDeviceManager.isInternalVoiceProcessingAggregate(
+            uid: "custom-uid", name: "VPAUAggregateAudioDevice-0x1"))
+        XCTAssertFalse(AudioDeviceManager.isInternalVoiceProcessingAggregate(
+            uid: "AppleUSBAudioEngine:Generic:USB Hi-Fi DAC:00000001:1", name: "USB Hi-Fi DAC"))
+        XCTAssertFalse(AudioDeviceManager.isInternalVoiceProcessingAggregate(
+            uid: "AppleUSBAudioEngine:Generic:USB Condenser Mic:00000002:1", name: "USB Condenser Mic"))
     }
 
     func testHotPlugObserverRegistersAndUnregisters() {
@@ -106,13 +121,10 @@ final class CaptureAndDeviceTests: XCTestCase {
         XCTAssertGreaterThan(ring.view.availableToRead, 0, "IOProc이 링에 프레임을 씀(무음이어도 프레임은 옴)")
     }
 
-    func testMicrophoneVoiceProcessingIsOffByDefaultAndToggles() {
-        XCTAssertFalse(MicrophoneCapture.Configuration().voiceProcessing, "기본 OFF = 원음")
-        XCTAssertFalse(NDBusConfig().voiceProcessingEnabled)
-        XCTAssertEqual(MicrophoneCapture.audioUnitSubType(voiceProcessing: false), kAudioUnitSubType_HALOutput)
-        XCTAssertEqual(MicrophoneCapture.audioUnitSubType(voiceProcessing: true), kAudioUnitSubType_VoiceProcessingIO)
-        XCTAssertTrue(MicrophoneCapture.isAudioUnitAvailable(voiceProcessing: false), "AUHAL 존재")
-        XCTAssertTrue(MicrophoneCapture.isAudioUnitAvailable(voiceProcessing: true), "Apple Voice Processing IO 존재")
+    func testMicrophoneCaptureUsesPureAUHAL() {
+        XCTAssertEqual(MicrophoneCapture.Configuration(), MicrophoneCapture.Configuration(deviceUID: nil, preset: .hifiStable))
+        XCTAssertEqual(MicrophoneCapture.audioUnitSubType, kAudioUnitSubType_HALOutput)
+        XCTAssertTrue(MicrophoneCapture.isAudioUnitAvailable(), "AUHAL 존재")
     }
 
     /// 실제 마이크 캡처는 마이크 권한 창을 띄울 수 있어 NDBUS_LIVE_MIC=1 일 때만 돌립니다.
@@ -120,15 +132,13 @@ final class CaptureAndDeviceTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["NDBUS_LIVE_MIC"] == "1" else {
             throw XCTSkip("NDBUS_LIVE_MIC=1 일 때만 실행(마이크 권한 필요)")
         }
-        for voice in [false, true] {
-            let ring = SPSCRingBuffer(capacityFrames: 65_536, channels: 2)
-            let capture = MicrophoneCapture(configuration: .init(voiceProcessing: voice))
-            let format = try capture.start(writingTo: ring.view)
-            usleep(500_000)
-            capture.stop()
-            print("[mic] voiceProcessing=\(voice) format=\(format) frames=\(ring.view.availableToRead)")
-            XCTAssertGreaterThan(ring.view.availableToRead, 0)
-        }
+        let ring = SPSCRingBuffer(capacityFrames: 65_536, channels: 2)
+        let capture = MicrophoneCapture()
+        let format = try capture.start(writingTo: ring.view)
+        usleep(500_000)
+        capture.stop()
+        print("[mic] format=\(format) frames=\(ring.view.availableToRead)")
+        XCTAssertGreaterThan(ring.view.availableToRead, 0)
     }
 
     func testSampleRatePolicyAvoidsResamplingWheneverPossible() {
@@ -155,7 +165,6 @@ final class CaptureAndDeviceTests: XCTestCase {
         config.volume = 0.42
         config.outputDeviceUID = "USB-DAC-UID"
         config.bufferPreset = .lowLatency
-        config.voiceProcessingEnabled = true
         config.localMicToRemote = true
         config.manualPeerHost = "169.254.10.20"
         config.languageOverride = "ja"
@@ -197,5 +206,24 @@ final class CaptureAndDeviceTests: XCTestCase {
         XCTAssertFalse(store.load().masterEnabled)
         XCTAssertTrue(FileManager.default.fileExists(atPath: url.appendingPathExtension("corrupt").path))
         try? FileManager.default.removeItem(at: url.appendingPathExtension("corrupt"))
+    }
+
+    func testLegacyConfigJSONWithRemovedVoiceProcessingKeyDecodesCleanly() throws {
+        let json = """
+        {
+            "masterEnabled": true,
+            "remoteOutputToLocal": true,
+            "localMicToRemote": true,
+            "voiceProcessingEnabled": true,
+            "volume": 0.9,
+            "bufferPreset": "lowLatency"
+        }
+        """
+        let decoded = try JSONDecoder().decode(NDBusConfig.self, from: Data(json.utf8))
+        XCTAssertTrue(decoded.masterEnabled)
+        XCTAssertTrue(decoded.remoteOutputToLocal)
+        XCTAssertTrue(decoded.localMicToRemote)
+        XCTAssertEqual(decoded.volume, 0.9, accuracy: 1e-6)
+        XCTAssertEqual(decoded.bufferPreset, .lowLatency)
     }
 }

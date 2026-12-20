@@ -256,19 +256,16 @@ private let captureIOProc: AudioDeviceIOProc = { _, _, inputData, _, _, _, clien
 
 /// 메인 맥 마이크 공유 캡처(독점 hog 모드 없음 → 다른 앱도 같은 마이크를 동시에 씀).
 ///
-/// - `voiceProcessing == false`(기본): `kAudioUnitSubType_HALOutput` 원음 그대로.
-/// - `voiceProcessing == true`: Apple `kAudioUnitSubType_VoiceProcessingIO`(AEC·노이즈 억제).
+/// - 순수 무가공 AUHAL(`kAudioUnitSubType_HALOutput`)로 하드웨어 원음을 그대로 캡처합니다.
 /// - 고른 장치가 실제로 적용됐는지 다시 읽어 확인하고, 하드웨어 입력 포맷에 맞춘 클라이언트 포맷을
 ///   초기화 뒤 다시 읽어 그 값으로 스트림 형식을 정합니다. 어느 단계든 실패하면 오류를 던집니다.
 /// - 사용하려면 앱에 마이크 권한(`NSMicrophoneUsageDescription`)이 필요합니다.
 public final class MicrophoneCapture: @unchecked Sendable {
     public struct Configuration: Sendable, Equatable {
         public var deviceUID: String?
-        public var voiceProcessing = false
         public var preset: BufferPreset = .hifiStable
-        public init(deviceUID: String? = nil, voiceProcessing: Bool = false, preset: BufferPreset = .hifiStable) {
+        public init(deviceUID: String? = nil, preset: BufferPreset = .hifiStable) {
             self.deviceUID = deviceUID
-            self.voiceProcessing = voiceProcessing
             self.preset = preset
         }
     }
@@ -293,20 +290,18 @@ public final class MicrophoneCapture: @unchecked Sendable {
 
     deinit { stop() }
 
-    /// 토글에 따른 AudioUnit 서브타입.
-    public static func audioUnitSubType(voiceProcessing: Bool) -> OSType {
-        voiceProcessing ? kAudioUnitSubType_VoiceProcessingIO : kAudioUnitSubType_HALOutput
-    }
+    /// 순수 무가공 캡처에 사용하는 AudioUnit 서브타입(`kAudioUnitSubType_HALOutput`).
+    public static var audioUnitSubType: OSType { kAudioUnitSubType_HALOutput }
 
-    /// 이 맥에 해당 AudioUnit이 있는지(권한 없이 확인 가능).
-    public static func isAudioUnitAvailable(voiceProcessing: Bool) -> Bool {
-        var description = componentDescription(voiceProcessing: voiceProcessing)
+    /// 이 맥에 AUHAL AudioUnit이 있는지(권한 없이 확인 가능).
+    public static func isAudioUnitAvailable() -> Bool {
+        var description = componentDescription()
         return AudioComponentFindNext(nil, &description) != nil
     }
 
-    static func componentDescription(voiceProcessing: Bool) -> AudioComponentDescription {
+    static func componentDescription() -> AudioComponentDescription {
         AudioComponentDescription(componentType: kAudioUnitType_Output,
-                                  componentSubType: audioUnitSubType(voiceProcessing: voiceProcessing),
+                                  componentSubType: audioUnitSubType,
                                   componentManufacturer: kAudioUnitManufacturer_Apple,
                                   componentFlags: 0, componentFlagsMask: 0)
     }
@@ -330,7 +325,7 @@ public final class MicrophoneCapture: @unchecked Sendable {
         guard let deviceID = AudioDeviceManager.deviceID(uid: configuration.deviceUID, scope: .input) else {
             throw NDBusError("input device not found: \(configuration.deviceUID ?? "default")")
         }
-        var description = Self.componentDescription(voiceProcessing: configuration.voiceProcessing)
+        var description = Self.componentDescription()
         guard let component = AudioComponentFindNext(nil, &description) else { throw NDBusError("audio unit not found") }
         var newUnit: AudioUnit?
         try check(AudioComponentInstanceNew(component, &newUnit), "AudioComponentInstanceNew failed")
@@ -342,9 +337,8 @@ public final class MicrophoneCapture: @unchecked Sendable {
         let u32 = UInt32(MemoryLayout<UInt32>.size)
         try check(AudioUnitSetProperty(unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Input, 1, &on, u32),
                   "enable mic input failed")
-        let outputOff = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Output, 0, &off, u32)
-        // VPIO는 반향 기준 신호 때문에 출력 버스를 끄지 못할 수 있습니다. 그때는 렌더 콜백을 달지 않아 무음 출력입니다.
-        if !configuration.voiceProcessing { try check(outputOff, "disable AUHAL output failed") }
+        try check(AudioUnitSetProperty(unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Output, 0, &off, u32),
+                  "disable AUHAL output failed")
 
         var device = deviceID
         try check(AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
@@ -353,7 +347,9 @@ public final class MicrophoneCapture: @unchecked Sendable {
         var size = UInt32(MemoryLayout<AudioObjectID>.size)
         try check(AudioUnitGetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &applied, &size),
                   "read mic device failed")
-        guard applied == deviceID else { throw NDBusError("mic device not applied (wanted \(deviceID), got \(applied))") }
+        guard applied == deviceID else {
+            throw NDBusError("mic device not applied (wanted \(deviceID), got \(applied))")
+        }
 
         var hardware = AudioStreamBasicDescription()
         size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)

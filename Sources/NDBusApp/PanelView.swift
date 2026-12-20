@@ -229,10 +229,6 @@ struct PanelView: View {
                 l10n: s.l10n,
                 onSelect: model.setInputDevice
             )
-            switchRow(
-                s.l10n.string("card.voice_processing"),
-                isOn: Binding(get: { s.voiceProcessing }, set: model.setVoiceProcessing)
-            )
             HStack {
                 ObsidianStatusPill(
                     text: Wording.virtualMic(s.virtualMic, streaming: s.virtualMicStreaming, l10n: s.l10n),

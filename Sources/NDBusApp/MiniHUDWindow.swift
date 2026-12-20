@@ -279,6 +279,7 @@ final class MiniHUDWindowController {
     private weak var model: AppModel?
     private var panel: NonActivatingHUDPanel?
     private var hasPositionedPinned = false
+    private var visibilityGeneration: UInt64 = 0
     private var toastHideTask: Task<Void, Never>?
     private var crcWatchTask: Task<Void, Never>?
 
@@ -479,6 +480,7 @@ final class MiniHUDWindowController {
 
     private func showPinned() {
         guard let panel = ensurePanel() else { return }
+        visibilityGeneration &+= 1
         panel.ignoresMouseEvents = false
         panel.isMovableByWindowBackground = true
         if !hasPositionedPinned {
@@ -498,6 +500,7 @@ final class MiniHUDWindowController {
 
     private func showAutoToast() {
         guard let panel = ensurePanel() else { return }
+        visibilityGeneration &+= 1
         toastHideTask?.cancel()
         toastHideTask = nil
 
@@ -523,6 +526,8 @@ final class MiniHUDWindowController {
     }
 
     private func hidePanel(animated: Bool) {
+        visibilityGeneration &+= 1
+        let gen = visibilityGeneration
         toastHideTask?.cancel()
         toastHideTask = nil
         guard let panel else {
@@ -541,9 +546,9 @@ final class MiniHUDWindowController {
             panel.animator().alphaValue = 0
         }, completionHandler: { [weak self, weak panel] in
             Task { @MainActor in
-                guard let panel, panel.alphaValue <= 0.01 else { return }
+                guard let self, self.visibilityGeneration == gen, let panel else { return }
                 panel.orderOut(nil)
-                self?.model?.setHUDVisible(false)
+                self.model?.setHUDVisible(false)
             }
         })
     }

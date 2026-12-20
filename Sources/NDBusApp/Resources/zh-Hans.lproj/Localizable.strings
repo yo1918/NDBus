@@ -37,7 +37,6 @@
 "card.mic_title" = "本机麦克风 → %@";
 "card.mic_title_generic" = "本机麦克风 → 远程 Mac";
 "card.input_device" = "麦克风";
-"card.voice_processing" = "降噪与回声消除 (Voice Processing)";
 
 /* 远程 Mac 代理卡片 */
 "agent.peer_row" = "主 Mac";
@@ -162,3 +161,14 @@
 "signal.details_expand" = "展开信号路径详情";
 "signal.details_collapse" = "收起信号路径详情";
 "signal.float_pcm" = "32-bit Float PCM";
+
+/* 实时 macOS 权限检测 */
+"setup.perm_status_granted" = "已允许";
+"setup.perm_status_denied" = "未允许";
+"setup.perm_status_required" = "需要";
+"setup.perm_status_verify" = "待确认";
+"setup.perm_status_checking" = "检测中";
+"setup.perm_recheck" = "重新检测";
+"setup.perm_allow_button" = "请求权限";
+"setup.perm_open_settings" = "打开设置";
+"setup.perm_tap_verify_note" = "在音频开始传输或前往系统设置确认之前，macOS 不会预先公开系统音频录制的授权状态。";

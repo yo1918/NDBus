@@ -33,4 +33,26 @@ final class AppSmokeTests: XCTestCase {
             XCTAssertTrue(rep.hasAlpha, "\(fileName) must preserve transparency")
         }
     }
+
+    @MainActor
+    func testDMGBackgroundGeneratesRetinaAndStandardPNGs() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ndbus-dmg-bg-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        try DMGBackground.write(to: dir)
+
+        let stdData = try Data(contentsOf: dir.appendingPathComponent("dmg-bg.png"))
+        let stdRep = try XCTUnwrap(NSBitmapImageRep(data: stdData))
+        XCTAssertEqual(stdRep.pixelsWide, 660)
+        XCTAssertEqual(stdRep.pixelsHigh, 420)
+        XCTAssertEqual(stdRep.size.width, 660, accuracy: 0.5)
+        XCTAssertEqual(stdRep.size.height, 420, accuracy: 0.5)
+
+        let hiData = try Data(contentsOf: dir.appendingPathComponent("dmg-bg@2x.png"))
+        let hiRep = try XCTUnwrap(NSBitmapImageRep(data: hiData))
+        XCTAssertEqual(hiRep.pixelsWide, 1320)
+        XCTAssertEqual(hiRep.pixelsHigh, 840)
+        XCTAssertEqual(hiRep.size.width, 660, accuracy: 0.5)
+        XCTAssertEqual(hiRep.size.height, 420, accuracy: 0.5)
+    }
 }

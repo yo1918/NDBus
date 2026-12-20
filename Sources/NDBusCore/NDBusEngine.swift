@@ -126,8 +126,11 @@ public final class NDBusEngine {
     @ObservationIgnored private var outbound: OutboundRoute?
     @ObservationIgnored private var playbackInbound: PlaybackInbound?
     @ObservationIgnored private var playbackDevice: (any AudioPlaybackDevice)?
+    public nonisolated static let transportIssueWindowMs: UInt64 = 10_000
+
     @ObservationIgnored private var micInbound: VirtualMicInbound?
     @ObservationIgnored private let checksumVerifier = StreamChecksumVerifier()
+    @ObservationIgnored private var transportIssueTracker = TransportIssueTracker(windowMs: NDBusEngine.transportIssueWindowMs)
     @ObservationIgnored private var restartEpoch = 0
     @ObservationIgnored private var syncInFlight = false
     @ObservationIgnored private var initialSyncDone = false
@@ -285,7 +288,6 @@ public final class NDBusEngine {
 
     public func setOutputDevice(uid: String?) { change(push: false) { $0.outputDeviceUID = uid } }
     public func setInputDevice(uid: String?) { change(push: false) { $0.inputDeviceUID = uid } }
-    public func setVoiceProcessing(_ enabled: Bool) { change(push: false) { $0.voiceProcessingEnabled = enabled } }
     public func setBufferPreset(_ preset: BufferPreset) { change(push: false) { $0.bufferPreset = preset } }
     public func setSampleRateSync(_ enabled: Bool) { change(push: false) { $0.sampleRateSync = enabled } }
 
@@ -464,6 +466,12 @@ public final class NDBusEngine {
             isSampleRateMatched = false
         }
 
+        let hasRecentTransportIssue = transportIssueTracker.observe(
+            framesLost: stats.framesLost,
+            underruns: stats.underruns,
+            nowMs: nowMs
+        )
+
         let grade = AudioSignalPath.evaluateGrade(
             isActive: isRouteActive,
             hasActiveStreamFormat: activeFormat != nil,
@@ -474,7 +482,8 @@ public final class NDBusEngine {
             framesLost: stats.framesLost,
             underruns: stats.underruns,
             integrity: integrity,
-            nowMs: nowMs
+            nowMs: nowMs,
+            hasRecentTransportIssue: hasRecentTransportIssue
         )
 
         return AudioSignalPath(
@@ -496,7 +505,8 @@ public final class NDBusEngine {
             outputSampleRate: outputSampleRate,
             integrity: integrity,
             isCRCVerified: isCRCVerified,
-            peerSupportsChecksum: peerSupportsChecksum
+            peerSupportsChecksum: peerSupportsChecksum,
+            hasRecentTransportIssue: hasRecentTransportIssue
         )
     }
 
@@ -568,6 +578,7 @@ public final class NDBusEngine {
         rttMilliseconds = nil
         remoteState = nil
         checksumVerifier.reset()
+        transportIssueTracker.reset()
     }
 
     private func controlStateChanged(_ state: ControlChannel.State) {
@@ -771,8 +782,8 @@ public final class NDBusEngine {
                 ? "\(peer)|bind=\(bindHost ?? "*")|out=\(signature(of: output))|\(preset)|\(restartEpoch)" : nil, outputUID: output?.uid)
             let input = resolvedDevice(config.inputDeviceUID, scope: .input)
             ensureOutbound(route: .localMicToRemote, signature: master && config.localMicToRemote
-                ? "\(peer)|in=\(signature(of: input))|vp=\(config.voiceProcessingEnabled)|\(preset)|\(restartEpoch)" : nil) {
-                deps.makeMicrophoneCapture(.init(deviceUID: input?.uid, voiceProcessing: config.voiceProcessingEnabled, preset: preset))
+                ? "\(peer)|in=\(signature(of: input))|\(preset)|\(restartEpoch)" : nil) {
+                deps.makeMicrophoneCapture(.init(deviceUID: input?.uid, preset: preset))
             }
         case .agent:
             ensureMicInbound(signature: master && config.localMicToRemote ? "\(peer)|bind=\(bindHost ?? "*")|mic" : nil)
@@ -846,6 +857,7 @@ public final class NDBusEngine {
         playbackDevice = nil
         streamFormats[.remoteOutputToLocal] = nil
         checksumVerifier.reset()
+        transportIssueTracker.reset()
         guard let signature else { return }
         do {
             playbackInbound = try PlaybackInbound(signature: signature, port: deps.ports.pcmRemoteOutputToLocal,
@@ -866,6 +878,7 @@ public final class NDBusEngine {
         playbackDevice?.stop()
         playbackDevice = nil
         checksumVerifier.reset()
+        transportIssueTracker.reset()
         do {
             let device = try deps.makePlayback(outputUID, config.bufferPreset)
             guard PCMPacket.sampleRateRange.contains(format.sampleRate), PCMPacket.sampleRateRange.contains(device.sampleRate) else {
@@ -914,5 +927,6 @@ public final class NDBusEngine {
         micInbound = nil
         streamFormats = [:]
         checksumVerifier.reset()
+        transportIssueTracker.reset()
     }
 }

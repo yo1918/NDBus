@@ -37,7 +37,6 @@
 "card.mic_title" = "Mon micro → %@";
 "card.mic_title_generic" = "Mon micro → Mac distant";
 "card.input_device" = "Microphone";
-"card.voice_processing" = "Réduction bruit et écho (Voice Processing)";
 
 /* Carte Agent */
 "agent.peer_row" = "Mac principal";
@@ -162,3 +161,14 @@
 "signal.details_expand" = "Afficher les détails du signal";
 "signal.details_collapse" = "Masquer les détails du signal";
 "signal.float_pcm" = "32-bit Float PCM";
+
+/* Vérification en direct des permissions macOS */
+"setup.perm_status_granted" = "Autorisé";
+"setup.perm_status_denied" = "Refusé";
+"setup.perm_status_required" = "Requis";
+"setup.perm_status_verify" = "À vérifier";
+"setup.perm_status_checking" = "Vérification";
+"setup.perm_recheck" = "Revérifier";
+"setup.perm_allow_button" = "Autoriser";
+"setup.perm_open_settings" = "Réglages";
+"setup.perm_tap_verify_note" = "macOS confirme l'enregistrement audio système au démarrage du flux ou dans les Réglages Système.";

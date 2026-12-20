@@ -37,7 +37,6 @@
 "card.mic_title" = "Meu microfone → %@";
 "card.mic_title_generic" = "Meu microfone → Mac remoto";
 "card.input_device" = "Microfone";
-"card.voice_processing" = "Redução de ruído e eco (Voice Processing)";
 
 /* Cartão do agente */
 "agent.peer_row" = "Mac principal";
@@ -162,3 +161,14 @@
 "signal.details_expand" = "Mostrar detalhes do caminho do sinal";
 "signal.details_collapse" = "Ocultar detalhes do caminho do sinal";
 "signal.float_pcm" = "32-bit Float PCM";
+
+/* Verificação ao vivo de permissões do macOS */
+"setup.perm_status_granted" = "Permitido";
+"setup.perm_status_denied" = "Negado";
+"setup.perm_status_required" = "Necessário";
+"setup.perm_status_verify" = "Verificar";
+"setup.perm_status_checking" = "Verificando";
+"setup.perm_recheck" = "Verificar novamente";
+"setup.perm_allow_button" = "Permitir";
+"setup.perm_open_settings" = "Abrir Ajustes";
+"setup.perm_tap_verify_note" = "O macOS confirma a gravação de áudio do sistema quando o áudio inicia ou nos Ajustes do Sistema.";

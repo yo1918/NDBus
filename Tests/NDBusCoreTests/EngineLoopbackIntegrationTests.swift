@@ -54,15 +54,13 @@ final class EngineLoopbackIntegrationTests: XCTestCase {
         studio.setMuteRemoteSpeaker(true)
         try await waitOnMain("mute") { mini.config.muteRemoteSpeaker && miniProbe.systemCaptures.last?.muteLocalSpeaker == true ? true : nil }
 
-        // 4) 맥스튜디오 마이크 → 맥미니 가상 마이크(VirtualMicSink) 비트 일치, Voice Processing 기본 OFF
+        // 4) 맥스튜디오 마이크 → 맥미니 가상 마이크(VirtualMicSink) 순수 AUHAL 비트 일치
         studio.setRoute(.localMicToRemote, enabled: true)
         try await waitOnMain("mic route") { mini.activeRoutes.contains(.localMicToRemote) && sink.frameCount > 24_000 ? true : nil }
-        XCTAssertEqual(studioProbe.microphoneCaptures.last?.voiceProcessing, false, "Voice Processing 기본 OFF")
+        XCTAssertEqual(studioProbe.microphoneCaptures.last, .init(deviceUID: "usb-dac", preset: .hifiStable))
         let micRun = longestExactRun(sink.samples, sampleRate: 48_000, skipFade: false)
         XCTAssertGreaterThan(micRun, 20_000, "마이크 경로 연속 비트 일치 프레임 \(micRun)")
         XCTAssertEqual(sink.formats.first, PCMFormat(sampleRate: 48_000, channels: 2))
-        studio.setVoiceProcessing(true)
-        try await waitOnMain("voice processing on") { studioProbe.microphoneCaptures.last?.voiceProcessing == true ? true : nil }
 
         // 5) 원격 장치 목록·가상 마이크 상태 조회
         let remoteDevices = try await studio.refreshRemoteDevices()

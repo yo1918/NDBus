@@ -624,7 +624,7 @@ struct SignalPathCardView: View {
         let slate = ObsidianPalette.titaniumSlate
 
         let stage1Color = isActive ? mint : slate
-        let stage2Color: Color = !isActive ? slate : (signalPath.framesLost > 0 || signalPath.underruns > 0 ? amber : mint)
+        let stage2Color: Color = !isActive ? slate : (signalPath.hasRecentTransportIssue ? amber : mint)
         let stage3Color: Color = {
             guard isActive else { return slate }
             if signalPath.integrity.mismatchedWindows > 0 { return amber }

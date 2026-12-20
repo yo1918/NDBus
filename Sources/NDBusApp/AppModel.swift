@@ -12,6 +12,7 @@ final class AppModel {
     @ObservationIgnored private let launchAgent: any LaunchAgentManaging
     @ObservationIgnored private let virtualMicState: () -> VirtualMicSinkState
     @ObservationIgnored private let driverInstaller: DriverInstaller
+    @ObservationIgnored private let permissionChecker: any PermissionChecking
     @ObservationIgnored private var previewSnapshot: PanelSnapshot?
     @ObservationIgnored private let configStore: NDBusConfigStore?
     @ObservationIgnored private var passthroughSample: (time: Date, frames: UInt64, active: Bool) = (.distantPast, 0, false)
@@ -28,17 +29,20 @@ final class AppModel {
     private(set) var isInstallingDriver = false
     private(set) var driverInstallMessage: String?
     private(set) var driverInstallFailed = false
+    private(set) var permissions = SetupPermissionsSnapshot()
     private(set) var peakMeter: PeakMeterState = .zero
     private(set) var telemetryTick: UInt64 = 0
 
     init(engine: NDBusEngine?, launchAgent: any LaunchAgentManaging,
          configStore: NDBusConfigStore? = nil,
          driverInstaller: DriverInstaller = DriverInstaller(),
+         permissionChecker: any PermissionChecking = LivePermissionChecker(),
          virtualMicState: @escaping () -> VirtualMicSinkState = { VirtualMicBackendFactory.detectStatus().sinkState }) {
         self.engine = engine
         self.configStore = configStore
         self.launchAgent = launchAgent
         self.driverInstaller = driverInstaller
+        self.permissionChecker = permissionChecker
         self.virtualMicState = virtualMicState
         launchAtLogin = launchAgent.isEnabled
     }
@@ -113,7 +117,6 @@ final class AppModel {
             snap.selectedCaptureUID = engine.remoteState?.outputDeviceUID ?? engine.remoteDevices.first(where: \.isDefaultOutput)?.uid
         }
         snap.muteRemoteSpeaker = config.muteRemoteSpeaker
-        snap.voiceProcessing = config.voiceProcessingEnabled
         snap.bufferPreset = config.bufferPreset
         snap.sampleRateSync = config.sampleRateSync
         snap.showSampleRateInMenuBar = config.showSampleRateInMenuBar
@@ -124,6 +127,7 @@ final class AppModel {
         snap.isInstallingDriver = isInstallingDriver
         snap.driverInstallMessage = driverInstallMessage
         snap.driverInstallFailed = driverInstallFailed
+        snap.permissions = permissions
 
         let micState: VirtualMicSinkState? = isController ? (connected ? engine.remoteVirtualMic : nil) : sinkState
         if let micState {
@@ -175,7 +179,6 @@ final class AppModel {
     func setOutputDevice(_ uid: String?) { engine?.setOutputDevice(uid: uid) }
     func setInputDevice(_ uid: String?) { engine?.setInputDevice(uid: uid) }
     func setMuteRemoteSpeaker(_ on: Bool) { engine?.setMuteRemoteSpeaker(on) }
-    func setVoiceProcessing(_ on: Bool) { engine?.setVoiceProcessing(on) }
     func setBufferPreset(_ preset: BufferPreset) { engine?.setBufferPreset(preset) }
     func setSampleRateSync(_ on: Bool) { engine?.setSampleRateSync(on) }
     func setShowSampleRateInMenuBar(_ enabled: Bool) { engine?.setShowSampleRateInMenuBar(enabled) }
@@ -252,6 +255,81 @@ final class AppModel {
             onOpenSetupGuide()
         } else {
             SetupWindowController.shared.show(model: self)
+        }
+    }
+
+    // MARK: Live macOS Permission Checks
+
+    private var hasActivePeerForPermission: Bool {
+        guard let engine else { return false }
+        return engine.isPeerValidated || !engine.discoveredPeers.isEmpty
+    }
+
+    private var hasActiveTapStreamForPermission: Bool {
+        guard let engine else { return false }
+        return engine.role == .agent
+            && engine.activeRoutes.contains(.remoteOutputToLocal)
+            && engine.routeErrors[.remoteOutputToLocal] == nil
+    }
+
+    private var hasTapErrorForPermission: Bool {
+        guard let engine, let error = engine.routeErrors[.remoteOutputToLocal]?.lowercased() else { return false }
+        return error.contains("tap") || error.contains("permission") || error.contains("capture") || error.contains("denied")
+    }
+
+    func refreshPermissions() {
+        guard previewSnapshot == nil else { return }
+        let checker = permissionChecker
+        let hasPeer = hasActivePeerForPermission
+        let hasTap = hasActiveTapStreamForPermission
+        let hasTapErr = hasTapErrorForPermission
+
+        permissions.microphone = checker.checkMicrophone()
+        permissions.systemAudioCapture = checker.checkSystemAudioCapture(hasActiveTapStream: hasTap, hasTapError: hasTapErr)
+        if hasPeer {
+            permissions.localNetwork = .granted
+            return
+        }
+        permissions.localNetwork = .checking
+        Task { @MainActor [weak self] in
+            let status = await checker.checkLocalNetwork(hasActivePeer: hasPeer)
+            guard let self, self.previewSnapshot == nil else { return }
+            self.permissions.localNetwork = status
+        }
+    }
+
+    func requestLocalNetworkPermission() {
+        guard previewSnapshot == nil else { return }
+        let checker = permissionChecker
+        let hasPeer = hasActivePeerForPermission
+        permissions.localNetwork = .checking
+        Task { @MainActor [weak self] in
+            let status = await checker.requestLocalNetwork(hasActivePeer: hasPeer)
+            guard let self, self.previewSnapshot == nil else { return }
+            self.permissions.localNetwork = status
+        }
+    }
+
+    func requestMicrophonePermission() {
+        guard previewSnapshot == nil else { return }
+        let checker = permissionChecker
+        permissions.microphone = .checking
+        Task { @MainActor [weak self] in
+            let status = await checker.requestMicrophone()
+            guard let self, self.previewSnapshot == nil else { return }
+            self.permissions.microphone = status
+        }
+    }
+
+    func requestSystemAudioCapturePermission() {
+        guard previewSnapshot == nil else { return }
+        let checker = permissionChecker
+        let hasTap = hasActiveTapStreamForPermission
+        permissions.systemAudioCapture = .checking
+        Task { @MainActor [weak self] in
+            let status = await checker.requestSystemAudioCapture(hasActiveTapStream: hasTap)
+            guard let self, self.previewSnapshot == nil else { return }
+            self.permissions.systemAudioCapture = status
         }
     }
 
@@ -342,9 +420,11 @@ final class AppModel {
         return saved == engine.config ? nil : l10n.string("error.config_save_failed")
     }
 
-    private func isPassingThrough(_ frames: UInt64) -> Bool {
-        let now = Date()
-        if now.timeIntervalSince(passthroughSample.time) >= 1 {
+    func isPassingThrough(_ frames: UInt64, now: Date = Date()) -> Bool {
+        if frames < passthroughSample.frames {
+            // Renderer was rebuilt (e.g. sample rate change): evaluate counter reset immediately.
+            passthroughSample = (now, frames, frames > 0)
+        } else if now.timeIntervalSince(passthroughSample.time) >= 1 {
             passthroughSample = (now, frames, frames > passthroughSample.frames)
         }
         return passthroughSample.active

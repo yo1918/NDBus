@@ -73,6 +73,13 @@ enum HAL {
 public final class AudioDeviceManager: @unchecked Sendable {
     /// 우리가 만드는 Process Tap 집계 장치 이름 접두사(목록에서 뺌).
     static let privateDevicePrefix = "NDBus Tap"
+    /// Apple VoiceProcessingIO가 내부적으로 생성하는 임시 집계 장치 접두사(목록에서 뺌).
+    static let voiceProcessingAggregatePrefix = "VPAUAggregateAudioDevice"
+
+    /// Apple VoiceProcessingIO 내부 임시 집계 장치인지 판별합니다.
+    public static func isInternalVoiceProcessingAggregate(uid: String, name: String) -> Bool {
+        uid.hasPrefix(voiceProcessingAggregatePrefix) || name.hasPrefix(voiceProcessingAggregatePrefix)
+    }
 
     private let queue = DispatchQueue(label: "NDBus.AudioDeviceManager")
     private var listeners: [(AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
@@ -95,7 +102,8 @@ public final class AudioDeviceManager: @unchecked Sendable {
         return ids.compactMap { id in
             guard let uid = try? HAL.string(id, HAL.address(kAudioDevicePropertyDeviceUID)) else { return nil }
             let name = (try? HAL.string(id, HAL.address(kAudioObjectPropertyName))) ?? uid
-            guard !name.hasPrefix(privateDevicePrefix) else { return nil }
+            guard !name.hasPrefix(privateDevicePrefix),
+                  !isInternalVoiceProcessingAggregate(uid: uid, name: name) else { return nil }
             let inputs = HAL.channelCount(id, scope: kAudioObjectPropertyScopeInput)
             let outputs = HAL.channelCount(id, scope: kAudioObjectPropertyScopeOutput)
             guard inputs + outputs > 0 else { return nil }

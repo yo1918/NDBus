@@ -288,6 +288,66 @@ final class StreamChecksumTests: XCTestCase {
             isActive: true, hasActiveStreamFormat: true, isVolumeBypassed: true, isSampleRateMatched: true,
             isPassthroughActive: true, driftCorrectionPPM: 0, framesLost: 0, underruns: 1, integrity: clean, nowMs: 1_200
         ), .degraded)
+
+        // Cumulative startup losses/underruns stay degraded only while hasRecentTransportIssue is true,
+        // and auto-heal back to .bitExact once the recency window expires.
+        XCTAssertEqual(AudioSignalPath.evaluateGrade(
+            isActive: true, hasActiveStreamFormat: true, isVolumeBypassed: true, isSampleRateMatched: true,
+            isPassthroughActive: true, driftCorrectionPPM: 0, framesLost: 7_808, underruns: 4,
+            integrity: clean, nowMs: 1_200, hasRecentTransportIssue: true
+        ), .degraded)
+
+        XCTAssertEqual(AudioSignalPath.evaluateGrade(
+            isActive: true, hasActiveStreamFormat: true, isVolumeBypassed: true, isSampleRateMatched: true,
+            isPassthroughActive: true, driftCorrectionPPM: 0, framesLost: 7_808, underruns: 4,
+            integrity: clean, nowMs: 1_200, hasRecentTransportIssue: false
+        ), .bitExact)
+    }
+
+    func testTransportIssueTrackerAutoHealsAfterWindowAndHandlesCounterReset() {
+        var tracker = TransportIssueTracker(windowMs: NDBusEngine.transportIssueWindowMs)
+        let clean = StreamIntegrityStatus(verifiedWindows: 85, mismatchedWindows: 0, lastVerifiedCRC32: 0x022B_B8C5, lastVerifiedAtMs: 10_000)
+
+        // Issue occurs at t = 1_000
+        let recentAt1000 = tracker.observe(framesLost: 7_808, underruns: 4, nowMs: 1_000)
+        XCTAssertTrue(recentAt1000)
+        XCTAssertEqual(AudioSignalPath.evaluateGrade(
+            isActive: true, hasActiveStreamFormat: true, isVolumeBypassed: true, isSampleRateMatched: true,
+            isPassthroughActive: true, driftCorrectionPPM: 0, framesLost: 7_808, underruns: 4,
+            integrity: clean, nowMs: 1_000, hasRecentTransportIssue: recentAt1000
+        ), .degraded)
+
+        // Still inside 10s window at t = 10_999 → .degraded
+        let recentAt10999 = tracker.observe(framesLost: 7_808, underruns: 4, nowMs: 10_999)
+        XCTAssertTrue(recentAt10999)
+        XCTAssertEqual(AudioSignalPath.evaluateGrade(
+            isActive: true, hasActiveStreamFormat: true, isVolumeBypassed: true, isSampleRateMatched: true,
+            isPassthroughActive: true, driftCorrectionPPM: 0, framesLost: 7_808, underruns: 4,
+            integrity: clean, nowMs: 10_999, hasRecentTransportIssue: recentAt10999
+        ), .degraded)
+
+        // Past 10s window at t = 11_001 → auto-heals to .bitExact while cumulative counters remain intact
+        let recentAt11001 = tracker.observe(framesLost: 7_808, underruns: 4, nowMs: 11_001)
+        XCTAssertFalse(recentAt11001)
+        XCTAssertEqual(AudioSignalPath.evaluateGrade(
+            isActive: true, hasActiveStreamFormat: true, isVolumeBypassed: true, isSampleRateMatched: true,
+            isPassthroughActive: true, driftCorrectionPPM: 0, framesLost: 7_808, underruns: 4,
+            integrity: clean, nowMs: 11_001, hasRecentTransportIssue: recentAt11001
+        ), .bitExact)
+
+        // Unsigned underflow safety when nowMs < lastTransportIssueAtMs
+        XCTAssertFalse(tracker.hasRecentIssue(nowMs: 500))
+
+        // Counter drop (pipeline rebuild) syncs baseline without triggering a fresh warning
+        let afterRebuild = tracker.observe(framesLost: 0, underruns: 0, nowMs: 12_000)
+        XCTAssertFalse(afterRebuild)
+        XCTAssertEqual(tracker.lastObservedFramesLost, 0)
+        XCTAssertEqual(tracker.lastObservedUnderruns, 0)
+
+        // A new underrun after rebuild re-triggers the 10s window
+        let newUnderrun = tracker.observe(framesLost: 0, underruns: 1, nowMs: 13_000)
+        XCTAssertTrue(newUnderrun)
+        XCTAssertEqual(tracker.lastTransportIssueAtMs, 13_000)
     }
 
     // MARK: Helpers

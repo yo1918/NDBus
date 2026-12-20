@@ -22,8 +22,6 @@ public struct NDBusConfig: Codable, Sendable, Hashable {
     /// Remote Mac tapped output device UID (`nil` = system default).
     public var remoteOutputDeviceUID: String?
     public var bufferPreset: BufferPreset = .hifiStable
-    /// Apple Voice Processing (AEC / noise suppression). Off by default for unprocessed audio.
-    public var voiceProcessingEnabled = false
     /// Automatically match the Remote Mac's output sample rate to the Main Mac DAC.
     public var sampleRateSync = true
     /// Explicit node role override (`nil` = automatic).
@@ -45,7 +43,7 @@ public struct NDBusConfig: Codable, Sendable, Hashable {
 
     private enum CodingKeys: String, CodingKey {
         case masterEnabled, remoteOutputToLocal, muteRemoteSpeaker, localMicToRemote, volume
-        case outputDeviceUID, inputDeviceUID, remoteOutputDeviceUID, bufferPreset, voiceProcessingEnabled
+        case outputDeviceUID, inputDeviceUID, remoteOutputDeviceUID, bufferPreset
         case sampleRateSync, roleOverride, manualPeerHost, languageOverride, hasCompletedSetup
         case showSampleRateInMenuBar, hudMode, nodeID
     }
@@ -75,7 +73,6 @@ public struct NDBusConfig: Codable, Sendable, Hashable {
         remoteOutputDeviceUID = try c.decodeIfPresent(String.self, forKey: .remoteOutputDeviceUID)
             ?? (try legacy.decodeIfPresent(String.self, forKey: .macMiniOutputDeviceUID))
         bufferPreset = try c.decodeIfPresent(BufferPreset.self, forKey: .bufferPreset) ?? d.bufferPreset
-        voiceProcessingEnabled = try c.decodeIfPresent(Bool.self, forKey: .voiceProcessingEnabled) ?? d.voiceProcessingEnabled
         sampleRateSync = try c.decodeIfPresent(Bool.self, forKey: .sampleRateSync) ?? d.sampleRateSync
         roleOverride = try c.decodeIfPresent(NodeRole.self, forKey: .roleOverride)
         let rawManual = try c.decodeIfPresent(String.self, forKey: .manualPeerHost)?.trimmingCharacters(in: .whitespacesAndNewlines)

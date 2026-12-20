@@ -37,7 +37,6 @@
 "card.mic_title" = "Мой микрофон → %@";
 "card.mic_title_generic" = "Мой микрофон → Удалённый Mac";
 "card.input_device" = "Микрофон";
-"card.voice_processing" = "Подавление шума и эха (Voice Processing)";
 
 /* Карточка агента */
 "agent.peer_row" = "Основной Mac";
@@ -162,3 +161,14 @@
 "signal.details_expand" = "Показать детали тракта сигнала";
 "signal.details_collapse" = "Скрыть детали тракта сигнала";
 "signal.float_pcm" = "32-bit Float PCM";
+
+/* Проверка разрешений macOS */
+"setup.perm_status_granted" = "Разрешено";
+"setup.perm_status_denied" = "Запрещено";
+"setup.perm_status_required" = "Требуется";
+"setup.perm_status_verify" = "Проверить";
+"setup.perm_status_checking" = "Проверка";
+"setup.perm_recheck" = "Проверить снова";
+"setup.perm_allow_button" = "Разрешить";
+"setup.perm_open_settings" = "Настройки";
+"setup.perm_tap_verify_note" = "macOS подтверждает доступ к записи системного звука после начала потока или в Системных настройках.";

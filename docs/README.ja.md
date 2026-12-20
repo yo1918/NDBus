@@ -27,7 +27,7 @@
   - **統一されたオブシディアン・ベルベットブラック・ガラスUI**: 新しい `NDBus` アイコンと調和するダークガラスデザインを採用しています。
 - **双方向マイク共有（メインMacのマイク → リモートMacの仮想マイク）**
   - メインMacのマイクを共有モードでキャプチャし、リモートMacの仮想マイク（`NDBus Mic` または自動フォールバック先の `BlackHole 2ch`）へ送信します。
-  - Apple Voice Processing（ノイズ・エコー除去）は初期状態OFF（原音）で、必要に応じてONにできます。
+  - CoreAudio AUHAL（`kAudioUnitSubType_HALOutput`）により、DSP処理を一切介さない純粋・無加工の **32-bit Float Linear PCM** で伝送します。
 - **設定不要のThunderboltブリッジ自動検出**
   - 2台のMacをThunderboltケーブルでつなぐだけで、macOS標準のリンクローカルアドレス（`169.254.x.x`）やカスタムIPを自動検出し、スリープ復帰後も自動で再接続します。
   - 両方が同じ役割で起動した場合は競合を検知し、ワンクリックで切り替えられます。
@@ -46,11 +46,11 @@
 ## クイックスタート
 
 1. 2台のMac（macOS 14.2以降）を **Thunderbolt 3 / 4 / 5 ケーブル**で直結します（IP設定は不要です）。
-2. **`NDBus-*.dmg`** を開き、**`NDBus.app`** を **`Applications`** フォルダへドラッグしてコピーします。
+2. **`NDBus-*.dmg`**（`NDBus.app → Applications` の2アイコン・ドラッグインストーラ）を開き、**`NDBus.app`** を **`Applications`** フォルダへドラッグしてコピーします。
 3. 両方のMacでアプリを起動すると、**10言語対応のセットアップガイド**が自動で開きます。役割選択、ブリッジ検出、権限設定、仮想マイクドライバ（アプリ内蔵）のワンクリックインストールをターミナルなしで完了できます。
 4. メインMacのメニューバーからスイッチを **ON** にします（`BlackHole 2ch` が既にインストールされている場合はフォールバックとして自動検出されます）。
 
-アンインストールは `Uninstall.command` を実行してください（`Install.command` によるCLIインストールも利用できます）。
+> **CLIスクリプト・単体ドライバ（`.zip`）:** `.dmg` はシンプルな2アイコン・ドラッグインストーラです（`NDBusMic.driver` はアプリ内部にも同梱されており、セットアップガイドからワンクリックでインストールできます）。CLIスクリプト（`Install.command`、`Uninstall.command`、`install-driver.sh`）および単体の `NDBusMic.driver` は **`NDBus-*.zip`** パッケージに含まれています。アンインストールには `.zip` 内の `Uninstall.command`（またはソース内の `Scripts/Uninstall.command`）を実行してください。
 
 ---
 

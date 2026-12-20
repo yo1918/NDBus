@@ -214,6 +214,16 @@ enum Wording {
         }
     }
 
+    static func permissionStatus(_ status: PermissionStatus, l10n: L10n = L10n(languageOverride: "en")) -> String {
+        switch status {
+        case .granted: l10n.string("setup.perm_status_granted")
+        case .denied: l10n.string("setup.perm_status_denied")
+        case .notDetermined: l10n.string("setup.perm_status_required")
+        case .needsVerification: l10n.string("setup.perm_status_verify")
+        case .checking: l10n.string("setup.perm_status_checking")
+        }
+    }
+
     /// Stream format and link summary line. `underruns` is shown only on the playback side (`nil` hides it).
     static func quality(masterEnabled: Bool, format: PCMFormat?, rtt: Double?, underruns: UInt64?, passthrough: Bool,
                         micFormat: PCMFormat? = nil, l10n: L10n = L10n(languageOverride: "en")) -> String {
@@ -307,7 +317,6 @@ struct PanelSnapshot: Equatable {
     var captureDevices: [DeviceChoice] = []
     var selectedCaptureUID: String?
     var muteRemoteSpeaker = false
-    var voiceProcessing = false
     var virtualMic: VirtualMicBadge = .unknown
     var virtualMicStreaming = false
     var qualityLine = ""
@@ -324,6 +333,7 @@ struct PanelSnapshot: Equatable {
     var isInstallingDriver = false
     var driverInstallMessage: String?
     var driverInstallFailed = false
+    var permissions = SetupPermissionsSnapshot()
     var lastError: String?
 
     var menuBar: MenuBarStatus {

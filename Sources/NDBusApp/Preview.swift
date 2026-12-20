@@ -177,13 +177,23 @@ enum PreviewScene: String, CaseIterable {
             s.bridgeSummary = "bridge0 · 169.254.42.10"
             s.virtualMic = .missing
             s.virtualMicStreaming = false
+            s.permissions = SetupPermissionsSnapshot(
+                localNetwork: .granted,
+                microphone: .denied,
+                systemAudioCapture: .notDetermined
+            )
         case .setupRemote:
             s.role = .agent
             s.connected = false
             s.bridgeSummary = nil
-            s.virtualMic = .missing
+            s.virtualMic = .blackHole
             s.virtualMicStreaming = false
             s.canInstallEmbeddedDriver = true
+            s.permissions = SetupPermissionsSnapshot(
+                localNetwork: .granted,
+                microphone: .notDetermined,
+                systemAudioCapture: .notDetermined
+            )
         }
         return s
     }

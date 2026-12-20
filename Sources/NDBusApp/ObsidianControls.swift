@@ -514,6 +514,7 @@ struct ObsidianButtonStyle: ButtonStyle {
         case standard
         case compact
         case prominent
+        case compactProminent
         case destructive
     }
 
@@ -523,13 +524,14 @@ struct ObsidianButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
-        let cornerRadius: CGFloat = variant == .compact ? 7 : 9
+        let isCompact = (variant == .compact || variant == .compactProminent)
+        let cornerRadius: CGFloat = isCompact ? 7 : 9
 
         configuration.label
-            .font(variant == .compact ? .system(size: 11, weight: .medium) : .system(size: 12, weight: .semibold))
+            .font(isCompact ? .system(size: 11, weight: .semibold) : .system(size: 12, weight: .semibold))
             .foregroundStyle(foregroundColor(pressed: pressed))
-            .padding(.horizontal, variant == .compact ? 10 : 13)
-            .padding(.vertical, variant == .compact ? 4.5 : 7)
+            .padding(.horizontal, isCompact ? 10 : 13)
+            .padding(.vertical, isCompact ? 4.5 : 7)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(backgroundFill(pressed: pressed), in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay(
@@ -543,7 +545,7 @@ struct ObsidianButtonStyle: ButtonStyle {
 
     private func foregroundColor(pressed: Bool) -> Color {
         switch variant {
-        case .prominent:
+        case .prominent, .compactProminent:
             return Color(red: 0.04, green: 0.05, blue: 0.07)
         case .destructive:
             return isHovering ? Color(red: 0.98, green: 0.62, blue: 0.60) : ObsidianPalette.textSecondary
@@ -554,7 +556,7 @@ struct ObsidianButtonStyle: ButtonStyle {
 
     private func backgroundFill(pressed: Bool) -> LinearGradient {
         switch variant {
-        case .prominent:
+        case .prominent, .compactProminent:
             return LinearGradient(
                 colors: pressed
                     ? [Color(red: 0.80, green: 0.84, blue: 0.90), Color(red: 0.70, green: 0.75, blue: 0.82)]
@@ -585,7 +587,7 @@ struct ObsidianButtonStyle: ButtonStyle {
 
     private func borderGradient(pressed: Bool) -> LinearGradient {
         switch variant {
-        case .prominent:
+        case .prominent, .compactProminent:
             return LinearGradient(colors: [Color.white.opacity(0.85), Color.white.opacity(0.35)], startPoint: .top, endPoint: .bottom)
         case .destructive:
             return LinearGradient(

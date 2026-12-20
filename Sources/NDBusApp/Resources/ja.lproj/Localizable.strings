@@ -37,7 +37,6 @@
 "card.mic_title" = "マイク → %@";
 "card.mic_title_generic" = "マイク → リモートMac";
 "card.input_device" = "マイク";
-"card.voice_processing" = "ノイズ・エコー除去 (Voice Processing)";
 
 /* リモートMacエージェントカード */
 "agent.peer_row" = "メインMac";
@@ -162,3 +161,14 @@
 "signal.details_expand" = "シグナルパスの詳細を表示";
 "signal.details_collapse" = "シグナルパスの詳細を隠す";
 "signal.float_pcm" = "32-bit Float PCM";
+
+/* リアルタイム macOS 権限チェック */
+"setup.perm_status_granted" = "許可済み";
+"setup.perm_status_denied" = "未許可";
+"setup.perm_status_required" = "必要";
+"setup.perm_status_verify" = "要確認";
+"setup.perm_status_checking" = "確認中";
+"setup.perm_recheck" = "再確認";
+"setup.perm_allow_button" = "許可をリクエスト";
+"setup.perm_open_settings" = "設定を開く";
+"setup.perm_tap_verify_note" = "macOSでは音声の送信が始まるかシステム設定で確認するまで、システムオーディオ録音の許可状態を事前確認できません。";

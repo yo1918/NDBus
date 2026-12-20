@@ -37,7 +37,6 @@
 "card.mic_title" = "Mein Mikrofon → %@";
 "card.mic_title_generic" = "Mein Mikrofon → Remote-Mac";
 "card.input_device" = "Mikrofon";
-"card.voice_processing" = "Rausch- & Echounterdrückung (Voice Processing)";
 
 /* Remote-Mac-Agentenkarte */
 "agent.peer_row" = "Haupt-Mac";
@@ -162,3 +161,14 @@
 "signal.details_expand" = "Signalpfad-Details anzeigen";
 "signal.details_collapse" = "Signalpfad-Details ausblenden";
 "signal.float_pcm" = "32-bit Float PCM";
+
+/* Live macOS-Berechtigungsprüfung */
+"setup.perm_status_granted" = "Erlaubt";
+"setup.perm_status_denied" = "Abgelehnt";
+"setup.perm_status_required" = "Erforderlich";
+"setup.perm_status_verify" = "Prüfen";
+"setup.perm_status_checking" = "Prüfe";
+"setup.perm_recheck" = "Erneut prüfen";
+"setup.perm_allow_button" = "Erlauben";
+"setup.perm_open_settings" = "Einstellungen";
+"setup.perm_tap_verify_note" = "macOS bestätigt die Systemaudioaufnahme erst bei Audiostart oder in den Systemeinstellungen.";

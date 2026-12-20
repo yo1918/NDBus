@@ -48,7 +48,6 @@ final class AppModelTests: XCTestCase {
     func testDefaultsAreOriginalSound() {
         let (model, _) = makeModel()
         let s = model.snapshot
-        XCTAssertFalse(s.voiceProcessing)
         XCTAssertTrue(s.sampleRateSync)
         XCTAssertEqual(s.bufferPreset, .hifiStable)
         XCTAssertTrue(s.isOriginalSound)
@@ -73,14 +72,12 @@ final class AppModelTests: XCTestCase {
         first.setMaster(true)
         first.setVolume(0.5)
         first.setBufferPreset(.lowLatency)
-        first.setVoiceProcessing(true)
         first.setLanguage("ja")
         let (second, _) = makeModel(language: "ja")
         let s = second.snapshot
         XCTAssertTrue(s.masterEnabled)
         XCTAssertEqual(s.volume, 0.5)
         XCTAssertEqual(s.bufferPreset, .lowLatency)
-        XCTAssertTrue(s.voiceProcessing)
         XCTAssertEqual(s.l10n.languageCode, "ja")
     }
 
@@ -457,5 +454,92 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.snapshot.virtualMicStreaming)
         model.setMaster(false)
         XCTAssertFalse(model.snapshot.virtualMicStreaming)
+    }
+
+    func testPermissionRefreshAndRequestsUseInjectedCheckerAndKeepPreviewSafe() async throws {
+        final class MockPermissionChecker: PermissionChecking, @unchecked Sendable {
+            private let lock = NSLock()
+            var micStatus: PermissionStatus = .notDetermined
+            var localStatus: PermissionStatus = .denied
+            var tapStatus: PermissionStatus = .notDetermined
+            var micRequestResult: PermissionStatus = .granted
+            var localRequestResult: PermissionStatus = .granted
+            var tapRequestResult: PermissionStatus = .needsVerification
+
+            func checkMicrophone() -> PermissionStatus { lock.withLock { micStatus } }
+            func requestMicrophone() async -> PermissionStatus {
+                lock.withLock { micStatus = micRequestResult; return micStatus }
+            }
+            func checkLocalNetwork(hasActivePeer: Bool) async -> PermissionStatus {
+                hasActivePeer ? .granted : lock.withLock { localStatus }
+            }
+            func requestLocalNetwork(hasActivePeer: Bool) async -> PermissionStatus {
+                lock.withLock { localStatus = localRequestResult; return localStatus }
+            }
+            func checkSystemAudioCapture(hasActiveTapStream: Bool, hasTapError: Bool) -> PermissionStatus {
+                if hasActiveTapStream { return .granted }
+                if hasTapError { return .denied }
+                return lock.withLock { tapStatus }
+            }
+            func requestSystemAudioCapture(hasActiveTapStream: Bool) async -> PermissionStatus {
+                lock.withLock { tapStatus = tapRequestResult; return tapStatus }
+            }
+        }
+
+        let mock = MockPermissionChecker()
+        let store = NDBusConfigStore(fileURL: configURL)
+        var deps = NDBusEngineDependencies(configStore: store)
+        deps.enableDiscovery = false
+        deps.observeSystem = false
+        deps.bridgeProvider = { nil }
+        deps.listDevices = { [] }
+        let model = AppModel(
+            engine: NDBusEngine(dependencies: deps),
+            launchAgent: FileLaunchAgent(plistURL: dir.appendingPathComponent("a.plist"), appPath: "/x"),
+            configStore: store,
+            permissionChecker: mock,
+            virtualMicState: { self.noMic }
+        )
+
+        model.refreshPermissions()
+        XCTAssertEqual(model.snapshot.permissions.microphone, .notDetermined)
+        XCTAssertEqual(model.snapshot.permissions.systemAudioCapture, .notDetermined)
+        for _ in 0..<50 where model.snapshot.permissions.localNetwork == .checking {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(model.snapshot.permissions.localNetwork, .denied)
+
+        model.requestLocalNetworkPermission()
+        model.requestMicrophonePermission()
+        model.requestSystemAudioCapturePermission()
+        for _ in 0..<50 where model.snapshot.permissions.localNetwork == .checking
+            || model.snapshot.permissions.microphone == .checking
+            || model.snapshot.permissions.systemAudioCapture == .checking {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(model.snapshot.permissions.localNetwork, .granted)
+        XCTAssertEqual(model.snapshot.permissions.microphone, .granted)
+        XCTAssertEqual(model.snapshot.permissions.systemAudioCapture, .needsVerification)
+
+        // Preview model never mutates permissions on refresh/request
+        let previewSnap = PreviewScene.setupMain.snapshot(languageOverride: "en")
+        let preview = AppModel.preview(previewSnap)
+        preview.refreshPermissions()
+        preview.requestMicrophonePermission()
+        XCTAssertEqual(preview.snapshot.permissions.localNetwork, .granted)
+        XCTAssertEqual(preview.snapshot.permissions.microphone, .denied)
+    }
+
+    func testIsPassingThroughHandlesCounterResetImmediately() {
+        let (model, _) = makeModel()
+        let t0 = Date(timeIntervalSince1970: 1_000)
+        // Initial ramp up
+        XCTAssertTrue(model.isPassingThrough(1_000, now: t0))
+        // Within 1 second window, counter increases normally -> stays active
+        XCTAssertTrue(model.isPassingThrough(1_500, now: t0.addingTimeInterval(0.2)))
+        // Renderer rebuilt after sample-rate change: counter drops to 128 -> immediately active without waiting 1s
+        XCTAssertTrue(model.isPassingThrough(128, now: t0.addingTimeInterval(0.4)))
+        // Counter drops to 0 (stopped/priming) -> immediately false without waiting 1s
+        XCTAssertFalse(model.isPassingThrough(0, now: t0.addingTimeInterval(0.6)))
     }
 }

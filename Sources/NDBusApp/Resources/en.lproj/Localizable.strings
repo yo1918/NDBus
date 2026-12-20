@@ -37,7 +37,6 @@
 "card.mic_title" = "My Mic → %@";
 "card.mic_title_generic" = "My Mic → Remote Mac";
 "card.input_device" = "Microphone";
-"card.voice_processing" = "Noise & Echo Reduction (Voice Processing)";
 
 /* Remote Mac Agent Card */
 "agent.peer_row" = "Main Mac";
@@ -162,3 +161,14 @@
 "signal.details_expand" = "Show Signal Path Details";
 "signal.details_collapse" = "Hide Signal Path Details";
 "signal.float_pcm" = "32-bit Float PCM";
+
+/* Live macOS Permission Checks */
+"setup.perm_status_granted" = "Allowed";
+"setup.perm_status_denied" = "Not Allowed";
+"setup.perm_status_required" = "Required";
+"setup.perm_status_verify" = "Verify";
+"setup.perm_status_checking" = "Checking";
+"setup.perm_recheck" = "Recheck";
+"setup.perm_allow_button" = "Allow";
+"setup.perm_open_settings" = "Open Settings";
+"setup.perm_tap_verify_note" = "macOS confirms System Audio Recording once audio starts or in System Settings.";

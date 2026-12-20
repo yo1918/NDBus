@@ -36,6 +36,7 @@ struct NDBusMenuBarApp: App {
 /// Optional CLI utility modes (no flags launches the menu bar app):
 ///   --preview <scene> --out <png> [--lang <code>]   Render offscreen UI preview PNG
 ///   --write-iconset <dir>                           Generate .iconset PNGs for iconutil
+///   --write-dmg-bg <dir>                            Generate Retina DMG installer background PNGs
 ///   --print-devices                                 Print local CoreAudio devices
 @MainActor
 func runCommandLine(_ args: [String]) -> Bool {
@@ -56,6 +57,12 @@ func runCommandLine(_ args: [String]) -> Bool {
         if let dir = value(after: "--write-iconset") {
             _ = NSApplication.shared
             try AppIcon.writeIconset(to: URL(fileURLWithPath: dir))
+            print("wrote \(dir)")
+            return true
+        }
+        if let dir = value(after: "--write-dmg-bg") {
+            _ = NSApplication.shared
+            try DMGBackground.write(to: URL(fileURLWithPath: dir))
             print("wrote \(dir)")
             return true
         }

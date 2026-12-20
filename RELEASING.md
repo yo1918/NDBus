@@ -47,7 +47,12 @@ What this automatically performs:
 2. Signs `NDBus.app` with Hardened Runtime (`--options runtime --timestamp`) and `Scripts/NDBus.entitlements` (`com.apple.security.device.audio-input`).
 3. Compiles and signs the Universal `NDBusMic.driver` HAL plug-in.
 4. Submits `NDBus.app` and `NDBusMic.driver` to Apple's notarization service (`xcrun notarytool submit --wait`), staples the ticket onto `NDBus.app`, and verifies via `spctl -a -vvv`.
-5. Packages `NDBus-<version>-macOS-Universal.zip`, `NDBus-<version>-macOS-Universal.dmg` (signed, notarized, and stapled), and `SHA256SUMS.txt` in `release/`.
+5. Packages the release artifacts in `release/`:
+   - **`NDBus-<version>-macOS-Universal.dmg`**: Modern 2-icon obsidian glass drag-and-drop installer containing only `NDBus.app` (with `NDBusMic.driver` embedded inside `Contents/Resources/` for one-click Setup Guide installation) and an `Applications` symlink, styled with a Retina multi-representation `.background/background.tiff` (`--write-dmg-bg` + `tiffutil -cathidpicheck`), `.VolumeIcon.icns`, and Finder window layout (signed, notarized, and stapled when `--notarize` is enabled).
+   - **`NDBus-<version>-macOS-Universal.zip`**: Full archive containing `NDBus.app`, standalone `NDBusMic.driver`, CLI scripts (`Install.command`, `Uninstall.command`, `install-driver.sh`), `README.md`, and `LICENSE`.
+   - **`SHA256SUMS.txt`**: SHA-256 checksums for both archives.
+
+> **Headless CI note:** Pass `--plain-dmg` to `Scripts/release.sh` when running on a headless CI runner without a logged-in Finder GUI session to skip AppleScript window styling while still bundling the 2-icon layout, `.background/background.tiff`, and `.VolumeIcon.icns`.
 
 ## 4. Publish on GitHub Releases
 
