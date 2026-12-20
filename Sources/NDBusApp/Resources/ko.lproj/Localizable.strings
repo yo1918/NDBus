@@ -122,3 +122,43 @@
 "setup.driver_invalid_signature" = "드라이버 코드 서명 검증에 실패했습니다.";
 "setup.driver_install_failed" = "드라이버 설치에 실패했습니다: %@";
 "panel.bridge_missing_hint" = "썬더볼트 케이블이 감지되지 않았습니다. 설치 가이드를 열어 확인해 주세요.";
+
+/* 메뉴 막대 샘플레이트 · 미니 HUD */
+"advanced.show_sample_rate" = "메뉴 막대에 샘플레이트 표시";
+"advanced.hud_mode" = "미니 HUD";
+"hud.mode_off" = "끄기";
+"hud.mode_auto_toast" = "자동 알림";
+"hud.mode_pinned" = "항상 표시";
+"hud.pin_tooltip" = "플로팅 미니 HUD 고정";
+"hud.unpin_tooltip" = "미니 HUD 고정 해제";
+
+/* 신호 경로 · 오디오 계측 */
+"signal.title" = "신호 경로";
+"signal.grade_idle" = "대기";
+"signal.grade_bit_exact" = "Bit-Exact";
+"signal.grade_bit_exact_short" = "Bit-Exact";
+"signal.grade_processed" = "Hi-Res";
+"signal.grade_degraded" = "경고";
+"signal.stage_capture" = "원격 캡처";
+"signal.stage_link" = "썬더볼트 링크";
+"signal.stage_processing" = "신호 처리";
+"signal.stage_output" = "메인 출력 DAC";
+"signal.bit_depth_ch" = "%d-bit Float · %dch";
+"signal.mbps_uncompressed" = "%.2f Mbps 무압축";
+"signal.loss_count" = "손실 %llu";
+"signal.underrun_count" = "언더런 %llu";
+"signal.volume_bypass" = "볼륨 100% 바이패스";
+"signal.volume_scaled" = "볼륨 %d%%";
+"signal.asrc_ppm" = "ASRC %.1f ppm";
+"signal.no_dsp" = "DSP 없음";
+"signal.crc_verified" = "CRC32 %@ ✓";
+"signal.crc_windows" = "%llu개 구간 검증됨";
+"signal.crc_mismatch" = "CRC32 불일치";
+"signal.crc_pending" = "CRC32 검증 중...";
+"signal.crc_unsupported" = "구버전 피어 (CRC 미지원)";
+"signal.matched_1to1" = "%@ · 1:1 일치";
+"signal.resampled" = "%@ · ASRC 리샘플링";
+"signal.waiting_stream" = "오디오 스트림 대기 중...";
+"signal.details_expand" = "신호 경로 상세 보기";
+"signal.details_collapse" = "신호 경로 상세 접기";
+"signal.float_pcm" = "32-bit Float PCM";

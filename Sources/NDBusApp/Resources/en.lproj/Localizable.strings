@@ -122,3 +122,43 @@
 "setup.driver_invalid_signature" = "Driver code signature verification failed.";
 "setup.driver_install_failed" = "Driver installation failed: %@";
 "panel.bridge_missing_hint" = "Thunderbolt cable not detected. Open Setup Guide for help.";
+
+/* Menu Bar Sample Rate & Mini HUD */
+"advanced.show_sample_rate" = "Show Sample Rate in Menu Bar";
+"advanced.hud_mode" = "Mini HUD";
+"hud.mode_off" = "Off";
+"hud.mode_auto_toast" = "Auto Toast";
+"hud.mode_pinned" = "Pinned";
+"hud.pin_tooltip" = "Pin Floating Mini HUD";
+"hud.unpin_tooltip" = "Unpin Mini HUD";
+
+/* Signal Path & Audio Instrumentation */
+"signal.title" = "Signal Path";
+"signal.grade_idle" = "Idle";
+"signal.grade_bit_exact" = "Bit-Exact";
+"signal.grade_bit_exact_short" = "Bit-Exact";
+"signal.grade_processed" = "Hi-Res";
+"signal.grade_degraded" = "Alert";
+"signal.stage_capture" = "Remote Capture";
+"signal.stage_link" = "Thunderbolt Link";
+"signal.stage_processing" = "Signal Processing";
+"signal.stage_output" = "Main Output DAC";
+"signal.bit_depth_ch" = "%d-bit Float · %dch";
+"signal.mbps_uncompressed" = "%.2f Mbps Uncompressed";
+"signal.loss_count" = "Loss %llu";
+"signal.underrun_count" = "Underruns %llu";
+"signal.volume_bypass" = "Volume 100% Bypass";
+"signal.volume_scaled" = "Volume %d%%";
+"signal.asrc_ppm" = "ASRC %.1f ppm";
+"signal.no_dsp" = "No DSP";
+"signal.crc_verified" = "CRC32 %@ ✓";
+"signal.crc_windows" = "%llu windows verified";
+"signal.crc_mismatch" = "CRC32 Mismatch";
+"signal.crc_pending" = "Verifying CRC32...";
+"signal.crc_unsupported" = "Legacy Peer (No CRC)";
+"signal.matched_1to1" = "%@ · 1:1 Matched";
+"signal.resampled" = "%@ · ASRC Resampled";
+"signal.waiting_stream" = "Waiting for audio stream...";
+"signal.details_expand" = "Show Signal Path Details";
+"signal.details_collapse" = "Hide Signal Path Details";
+"signal.float_pcm" = "32-bit Float PCM";

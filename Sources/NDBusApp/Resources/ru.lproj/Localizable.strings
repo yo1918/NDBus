@@ -122,3 +122,43 @@
 "setup.driver_invalid_signature" = "Ошибка проверки подписи драйвера.";
 "setup.driver_install_failed" = "Ошибка установки драйвера: %@";
 "panel.bridge_missing_hint" = "Кабель Thunderbolt не найден. Откройте мастер настройки.";
+
+/* Частота в строке меню и Мини-HUD */
+"advanced.show_sample_rate" = "Показывать частоту в строке меню";
+"advanced.hud_mode" = "Мини-HUD";
+"hud.mode_off" = "Выкл";
+"hud.mode_auto_toast" = "Авто-уведомление";
+"hud.mode_pinned" = "Закреплён";
+"hud.pin_tooltip" = "Закрепить плавающий Мини-HUD";
+"hud.unpin_tooltip" = "Открепить Мини-HUD";
+
+/* Тракт сигнала и приборы */
+"signal.title" = "Тракт сигнала";
+"signal.grade_idle" = "Ожидание";
+"signal.grade_bit_exact" = "Bit-Exact";
+"signal.grade_bit_exact_short" = "Bit-Exact";
+"signal.grade_processed" = "Hi-Res";
+"signal.grade_degraded" = "Сбой";
+"signal.stage_capture" = "Удалённый захват";
+"signal.stage_link" = "Канал Thunderbolt";
+"signal.stage_processing" = "Обработка сигнала";
+"signal.stage_output" = "Основной ЦАП вывода";
+"signal.bit_depth_ch" = "%d-bit Float · %dch";
+"signal.mbps_uncompressed" = "%.2f Mbps без сжатия";
+"signal.loss_count" = "Потери %llu";
+"signal.underrun_count" = "Пропуски %llu";
+"signal.volume_bypass" = "Громкость 100% обход";
+"signal.volume_scaled" = "Громкость %d%%";
+"signal.asrc_ppm" = "ASRC %.1f ppm";
+"signal.no_dsp" = "Без DSP";
+"signal.crc_verified" = "CRC32 %@ ✓";
+"signal.crc_windows" = "Проверено окон: %llu";
+"signal.crc_mismatch" = "Ошибка CRC32";
+"signal.crc_pending" = "Проверка CRC32...";
+"signal.crc_unsupported" = "Старый узел (без CRC)";
+"signal.matched_1to1" = "%@ · 1:1 точно";
+"signal.resampled" = "%@ · Ресемплинг ASRC";
+"signal.waiting_stream" = "Ожидание аудиопотока...";
+"signal.details_expand" = "Показать детали тракта сигнала";
+"signal.details_collapse" = "Скрыть детали тракта сигнала";
+"signal.float_pcm" = "32-bit Float PCM";

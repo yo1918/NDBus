@@ -122,3 +122,43 @@
 "setup.driver_invalid_signature" = "La firma del controlador no es válida.";
 "setup.driver_install_failed" = "Error al instalar el controlador: %@";
 "panel.bridge_missing_hint" = "No se detectó cable Thunderbolt. Abre la guía de configuración.";
+
+/* Frecuencia en barra de menús y Mini HUD */
+"advanced.show_sample_rate" = "Mostrar frecuencia en la barra de menús";
+"advanced.hud_mode" = "Mini HUD";
+"hud.mode_off" = "Desactivado";
+"hud.mode_auto_toast" = "Aviso automático";
+"hud.mode_pinned" = "Fijado";
+"hud.pin_tooltip" = "Fijar Mini HUD flotante";
+"hud.unpin_tooltip" = "Desfijar Mini HUD";
+
+/* Ruta de señal e instrumentación */
+"signal.title" = "Ruta de señal";
+"signal.grade_idle" = "Espera";
+"signal.grade_bit_exact" = "Bit-Exact";
+"signal.grade_bit_exact_short" = "Bit-Exact";
+"signal.grade_processed" = "Hi-Res";
+"signal.grade_degraded" = "Alerta";
+"signal.stage_capture" = "Captura remota";
+"signal.stage_link" = "Enlace Thunderbolt";
+"signal.stage_processing" = "Procesamiento";
+"signal.stage_output" = "DAC de salida principal";
+"signal.bit_depth_ch" = "%d-bit Float · %dch";
+"signal.mbps_uncompressed" = "%.2f Mbps sin compresión";
+"signal.loss_count" = "Pérdida %llu";
+"signal.underrun_count" = "Subdesbord. %llu";
+"signal.volume_bypass" = "Volumen 100% directo";
+"signal.volume_scaled" = "Volumen %d%%";
+"signal.asrc_ppm" = "ASRC %.1f ppm";
+"signal.no_dsp" = "Sin DSP";
+"signal.crc_verified" = "CRC32 %@ ✓";
+"signal.crc_windows" = "%llu ventanas verificadas";
+"signal.crc_mismatch" = "Error CRC32";
+"signal.crc_pending" = "Verificando CRC32...";
+"signal.crc_unsupported" = "Par antiguo (sin CRC)";
+"signal.matched_1to1" = "%@ · 1:1 exacto";
+"signal.resampled" = "%@ · Remuestreo ASRC";
+"signal.waiting_stream" = "Esperando señal de audio...";
+"signal.details_expand" = "Mostrar detalles de la ruta de señal";
+"signal.details_collapse" = "Ocultar detalles de la ruta de señal";
+"signal.float_pcm" = "32-bit Float PCM";

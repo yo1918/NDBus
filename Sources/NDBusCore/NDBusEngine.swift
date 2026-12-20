@@ -84,6 +84,9 @@ public struct NDBusStatistics: Sendable, Equatable {
     public var passthroughFrames: UInt64 = 0
     public var consumerDroppedFrames: UInt64 = 0
     public var reprimes: UInt64 = 0
+    public var verifiedChecksumWindows: UInt64 = 0
+    public var mismatchedChecksumWindows: UInt64 = 0
+    public var lastVerifiedCRC32: UInt32? = nil
 }
 
 /// Core Thunderbolt Bridge Hi-Fi audio engine managing discovery, remote control, and bidirectional PCM pipelines.
@@ -124,6 +127,7 @@ public final class NDBusEngine {
     @ObservationIgnored private var playbackInbound: PlaybackInbound?
     @ObservationIgnored private var playbackDevice: (any AudioPlaybackDevice)?
     @ObservationIgnored private var micInbound: VirtualMicInbound?
+    @ObservationIgnored private let checksumVerifier = StreamChecksumVerifier()
     @ObservationIgnored private var restartEpoch = 0
     @ObservationIgnored private var syncInFlight = false
     @ObservationIgnored private var initialSyncDone = false
@@ -294,6 +298,14 @@ public final class NDBusEngine {
         change(push: false) { $0.hasCompletedSetup = completed }
     }
 
+    public func setShowSampleRateInMenuBar(_ enabled: Bool) {
+        change(push: false) { $0.showSampleRateInMenuBar = enabled }
+    }
+
+    public func setHUDMode(_ mode: HUDDisplayMode) {
+        change(push: false) { $0.hudMode = mode }
+    }
+
     /// Refreshes local audio devices and active routes (e.g. immediately after installing the virtual mic driver).
     public func refreshLocalDevices() {
         localDevices = deps.listDevices()
@@ -397,7 +409,95 @@ public final class NDBusEngine {
             stats.reprimes = UInt64(renderer.reprimeCount)
         }
         stats.consumerDroppedFrames = (playbackInbound?.droppedFrames ?? 0) + (micInbound?.droppedFrames ?? 0)
+        let integrity = checksumVerifier.status
+        stats.verifiedChecksumWindows = integrity.verifiedWindows
+        stats.mismatchedChecksumWindows = integrity.mismatchedWindows
+        stats.lastVerifiedCRC32 = integrity.lastVerifiedCRC32
         return stats
+    }
+
+    /// Consumes and resets peak L/R output levels since the previous poll.
+    public func consumeOutputPeakLevels() -> StereoPeakLevels {
+        playbackInbound?.currentRenderer?.consumePeakLevels() ?? .zero
+    }
+
+    /// Builds a unified telemetry snapshot of the active audio signal path.
+    public func currentSignalPath(passthroughActive: Bool, nowMs: UInt64 = monotonicMilliseconds()) -> AudioSignalPath {
+        let stats = statistics
+        let integrity = checksumVerifier.status
+        let activeFormat = streamFormats[.remoteOutputToLocal]
+        let isRouteActive = activeRoutes.contains(.remoteOutputToLocal)
+        let peerSupportsChecksum = peerHello?.capabilities?.contains("checksum-v1") ?? false
+        let isCRCVerified = integrity.isRecentlyVerified(nowMs: nowMs) && !integrity.hasRecentMismatch(nowMs: nowMs)
+
+        let sourceDeviceName: String?
+        let outputDeviceName: String?
+        let outputSampleRate: Double?
+        if role == .controller {
+            let remoteDevice = remoteState?.outputDeviceUID.flatMap { uid in
+                remoteDevices.first(where: { $0.uid == uid })
+            } ?? remoteDevices.first(where: \.isDefaultOutput)
+            sourceDeviceName = remoteDevice?.name ?? peerHello?.hostName
+            let localOutput = resolvedDevice(config.outputDeviceUID, scope: .output)
+            outputDeviceName = localOutput?.name
+            outputSampleRate = playbackDevice?.sampleRate ?? localOutput?.nominalSampleRate
+        } else {
+            let localTapped = resolvedDevice(config.remoteOutputDeviceUID, scope: .output)
+            sourceDeviceName = localTapped?.name ?? deps.hostName
+            let remoteDevice = remoteState?.outputDeviceUID.flatMap { uid in
+                remoteDevices.first(where: { $0.uid == uid })
+            } ?? remoteDevices.first(where: \.isDefaultOutput)
+            outputDeviceName = remoteDevice?.name ?? peerHello?.hostName
+            outputSampleRate = remoteState?.sampleRate ?? remoteDevice?.nominalSampleRate
+        }
+
+        let sourceSampleRate = activeFormat?.sampleRate
+        let sourceChannels = activeFormat?.channels ?? 2
+        let bitDepth = 32
+        let bitrateMbps = activeFormat.map { AudioSignalPath.bitrateMbps(sampleRate: $0.sampleRate, channels: $0.channels, bitDepth: bitDepth) }
+        let volume = playbackInbound?.currentRenderer?.volume ?? config.volume
+        let isVolumeBypassed = volume == 1.0
+        let isSampleRateMatched: Bool
+        if let src = sourceSampleRate, let out = outputSampleRate {
+            isSampleRateMatched = abs(src - out) < 0.5
+        } else {
+            isSampleRateMatched = false
+        }
+
+        let grade = AudioSignalPath.evaluateGrade(
+            isActive: isRouteActive,
+            hasActiveStreamFormat: activeFormat != nil,
+            isVolumeBypassed: isVolumeBypassed,
+            isSampleRateMatched: isSampleRateMatched,
+            isPassthroughActive: passthroughActive,
+            driftCorrectionPPM: stats.driftCorrectionPPM,
+            framesLost: stats.framesLost,
+            underruns: stats.underruns,
+            integrity: integrity,
+            nowMs: nowMs
+        )
+
+        return AudioSignalPath(
+            grade: grade,
+            sourceDeviceName: sourceDeviceName,
+            sourceSampleRate: sourceSampleRate,
+            sourceChannels: sourceChannels,
+            bitDepth: bitDepth,
+            bitrateMbps: bitrateMbps,
+            rttMilliseconds: rttMilliseconds,
+            framesLost: stats.framesLost,
+            underruns: stats.underruns,
+            volume: volume,
+            isVolumeBypassed: isVolumeBypassed,
+            isPassthroughActive: passthroughActive,
+            driftCorrectionPPM: stats.driftCorrectionPPM,
+            isSampleRateMatched: isSampleRateMatched,
+            outputDeviceName: outputDeviceName,
+            outputSampleRate: outputSampleRate,
+            integrity: integrity,
+            isCRCVerified: isCRCVerified,
+            peerSupportsChecksum: peerSupportsChecksum
+        )
     }
 
     public var localState: RemoteNodeState {
@@ -467,6 +567,7 @@ public final class NDBusEngine {
         initialSyncDone = false
         rttMilliseconds = nil
         remoteState = nil
+        checksumVerifier.reset()
     }
 
     private func controlStateChanged(_ state: ControlChannel.State) {
@@ -574,6 +675,8 @@ public final class NDBusEngine {
             remoteVirtualMic = state
         case .getState:
             reply(.state(localState))
+        case .streamChecksum(let checksum):
+            checksumVerifier.recordRemote(checksum)
         case .ping, .pong, .ack:
             break
         }
@@ -709,8 +812,23 @@ public final class NDBusEngine {
         streamFormats[route] = nil
         guard let signature, let host = peerHost else { return }
         let port = route == .remoteOutputToLocal ? deps.ports.pcmRemoteOutputToLocal : deps.ports.pcmLocalMicToRemote
+        let onChecksum: (@Sendable (StreamChecksum) -> Void)?
+        if route == .remoteOutputToLocal {
+            onChecksum = { [weak self] checksum in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        guard let self,
+                              self.peerHello?.capabilities?.contains("checksum-v1") == true else { return }
+                        self.control?.send(.streamChecksum(checksum))
+                    }
+                }
+            }
+        } else {
+            onChecksum = nil
+        }
         do {
-            let pipeline = try OutboundRoute(route: route, signature: signature, capture: makeCapture(), host: host, port: port)
+            let pipeline = try OutboundRoute(route: route, signature: signature, capture: makeCapture(),
+                                             host: host, port: port, onChecksum: onChecksum)
             outbound = pipeline
             streamFormats[route] = pipeline.format
             routeErrors[route] = nil
@@ -727,10 +845,12 @@ public final class NDBusEngine {
         playbackDevice?.stop()
         playbackDevice = nil
         streamFormats[.remoteOutputToLocal] = nil
+        checksumVerifier.reset()
         guard let signature else { return }
         do {
             playbackInbound = try PlaybackInbound(signature: signature, port: deps.ports.pcmRemoteOutputToLocal,
-                                                  bindAddress: bindHost ?? "0.0.0.0", allowedSource: peerHost) { [weak self] format in
+                                                  bindAddress: bindHost ?? "0.0.0.0", allowedSource: peerHost,
+                                                  checksumVerifier: checksumVerifier) { [weak self] format in
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated { self?.rebuildPlayback(for: format, signature: signature, outputUID: outputUID) }
                 }
@@ -745,6 +865,7 @@ public final class NDBusEngine {
         guard let inbound = playbackInbound, inbound.signature == signature else { return }
         playbackDevice?.stop()
         playbackDevice = nil
+        checksumVerifier.reset()
         do {
             let device = try deps.makePlayback(outputUID, config.bufferPreset)
             guard PCMPacket.sampleRateRange.contains(format.sampleRate), PCMPacket.sampleRateRange.contains(device.sampleRate) else {
@@ -792,5 +913,6 @@ public final class NDBusEngine {
         micInbound?.stop()
         micInbound = nil
         streamFormats = [:]
+        checksumVerifier.reset()
     }
 }

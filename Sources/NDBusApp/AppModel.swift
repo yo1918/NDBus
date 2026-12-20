@@ -15,14 +15,21 @@ final class AppModel {
     @ObservationIgnored private var previewSnapshot: PanelSnapshot?
     @ObservationIgnored private let configStore: NDBusConfigStore?
     @ObservationIgnored private var passthroughSample: (time: Date, frames: UInt64, active: Bool) = (.distantPast, 0, false)
+    @ObservationIgnored private var peakMeterTracker = PeakMeterTracker()
+    @ObservationIgnored private var isPopoverVisible = false
+    @ObservationIgnored private var isHUDVisible = false
+    @ObservationIgnored nonisolated(unsafe) private var meterTask: Task<Void, Never>?
     @ObservationIgnored nonisolated(unsafe) private var terminateObserver: (any NSObjectProtocol)?
     @ObservationIgnored var onOpenSetupGuide: (() -> Void)?
+    @ObservationIgnored var onHUDModeChanged: ((HUDDisplayMode) -> Void)?
 
     private(set) var launchAtLogin: Bool
     private(set) var actionError: String?
     private(set) var isInstallingDriver = false
     private(set) var driverInstallMessage: String?
     private(set) var driverInstallFailed = false
+    private(set) var peakMeter: PeakMeterState = .zero
+    private(set) var telemetryTick: UInt64 = 0
 
     init(engine: NDBusEngine?, launchAgent: any LaunchAgentManaging,
          configStore: NDBusConfigStore? = nil,
@@ -37,6 +44,7 @@ final class AppModel {
     }
 
     deinit {
+        meterTask?.cancel()
         if let terminateObserver { NotificationCenter.default.removeObserver(terminateObserver) }
     }
 
@@ -72,6 +80,7 @@ final class AppModel {
 
     var snapshot: PanelSnapshot {
         if let previewSnapshot { return previewSnapshot }
+        _ = telemetryTick
         guard let engine else { return PanelSnapshot() }
         let config = engine.config
         let l10n = L10n(languageOverride: config.languageOverride)
@@ -107,6 +116,8 @@ final class AppModel {
         snap.voiceProcessing = config.voiceProcessingEnabled
         snap.bufferPreset = config.bufferPreset
         snap.sampleRateSync = config.sampleRateSync
+        snap.showSampleRateInMenuBar = config.showSampleRateInMenuBar
+        snap.hudMode = config.hudMode
         snap.launchAtLogin = launchAtLogin
         snap.hasCompletedSetup = config.hasCompletedSetup
         snap.canInstallEmbeddedDriver = driverInstaller.canInstall
@@ -117,7 +128,7 @@ final class AppModel {
         let micState: VirtualMicSinkState? = isController ? (connected ? engine.remoteVirtualMic : nil) : sinkState
         if let micState {
             snap.virtualMic = .make(backend: micState.backend, isReady: micState.isReady)
-            snap.virtualMicStreaming = micState.isStreaming && micState.isReady
+            snap.virtualMicStreaming = micState.isStreaming && micState.isReady && (!isController || (config.masterEnabled && config.localMicToRemote))
         }
 
         let playbackFormat = isController ? engine.streamFormats[.remoteOutputToLocal] : nil
@@ -128,9 +139,13 @@ final class AppModel {
             format = engine.streamFormats[.remoteOutputToLocal] ?? (sinkState.isStreaming ? sinkState.format : nil)
         }
         let micFormat = isController && playbackFormat != nil ? engine.streamFormats[.localMicToRemote] : nil
+        let isPassthroughActive = playbackFormat != nil && snap.isOriginalSound && isPassingThrough(stats.passthroughFrames)
+        snap.activeStreamSampleRateHz = format?.sampleRate
+        snap.signalPath = engine.currentSignalPath(passthroughActive: isPassthroughActive)
+        snap.peakMeter = peakMeter
         snap.qualityLine = Wording.quality(masterEnabled: config.masterEnabled, format: format, rtt: engine.rttMilliseconds,
                                            underruns: playbackFormat == nil ? nil : stats.underruns,
-                                           passthrough: playbackFormat != nil && snap.isOriginalSound && isPassingThrough(stats.passthroughFrames),
+                                           passthrough: isPassthroughActive,
                                            micFormat: micFormat, l10n: l10n)
 
         var errors: [String] = []
@@ -163,9 +178,66 @@ final class AppModel {
     func setVoiceProcessing(_ on: Bool) { engine?.setVoiceProcessing(on) }
     func setBufferPreset(_ preset: BufferPreset) { engine?.setBufferPreset(preset) }
     func setSampleRateSync(_ on: Bool) { engine?.setSampleRateSync(on) }
+    func setShowSampleRateInMenuBar(_ enabled: Bool) { engine?.setShowSampleRateInMenuBar(enabled) }
+    func setHUDMode(_ mode: HUDDisplayMode) {
+        engine?.setHUDMode(mode)
+        onHUDModeChanged?(mode)
+    }
+    func togglePinnedHUD() {
+        guard let engine else { return }
+        let next: HUDDisplayMode = engine.config.hudMode == .pinned ? .autoToast : .pinned
+        setHUDMode(next)
+    }
     func setRole(_ role: NodeRole?) { engine?.setRoleOverride(role) }
     func setLanguage(_ code: String?) { engine?.setLanguageOverride(code) }
     func setManualPeerHost(_ host: String?) { engine?.setManualPeerHost(host) }
+
+    // MARK: Visibility-Gated 15 Hz Meter Polling
+
+    var isMeterPollingActive: Bool { meterTask != nil }
+
+    func setPopoverVisible(_ visible: Bool) {
+        guard previewSnapshot == nil else { return }
+        isPopoverVisible = visible
+        reconcileMeterPolling()
+    }
+
+    func setHUDVisible(_ visible: Bool) {
+        guard previewSnapshot == nil else { return }
+        isHUDVisible = visible
+        reconcileMeterPolling()
+    }
+
+    private func reconcileMeterPolling() {
+        let shouldPoll = (isPopoverVisible || isHUDVisible) && engine != nil && previewSnapshot == nil
+        if shouldPoll {
+            guard meterTask == nil else { return }
+            meterTask = Task { @MainActor [weak self] in
+                var subTick: UInt8 = 0
+                while !Task.isCancelled {
+                    guard let self, let engine = self.engine else { break }
+                    let raw = engine.consumeOutputPeakLevels()
+                    let now = ProcessInfo.processInfo.systemUptime
+                    let updated = self.peakMeterTracker.update(levels: raw, now: now)
+                    if updated != self.peakMeter {
+                        self.peakMeter = updated
+                    }
+                    subTick &+= 1
+                    if subTick % 7 == 0 {
+                        self.telemetryTick &+= 1
+                    }
+                    try? await Task.sleep(for: .milliseconds(66))
+                }
+            }
+        } else {
+            meterTask?.cancel()
+            meterTask = nil
+            peakMeterTracker.reset()
+            if peakMeter != .zero {
+                peakMeter = .zero
+            }
+        }
+    }
 
     var shouldAutoShowSetupGuide: Bool {
         !(engine?.config.hasCompletedSetup ?? true)
@@ -257,6 +329,8 @@ final class AppModel {
     }
 
     func quit() {
+        meterTask?.cancel()
+        meterTask = nil
         engine?.stop()
         NSApplication.shared.terminate(nil)
     }

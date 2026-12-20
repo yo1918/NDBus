@@ -122,3 +122,43 @@
 "setup.driver_invalid_signature" = "驅動程式程式碼簽章驗證失敗。";
 "setup.driver_install_failed" = "驅動程式安裝失敗：%@";
 "panel.bridge_missing_hint" = "未偵測到 Thunderbolt 連接線。請開啟設定指南查看說明。";
+
+/* 選單列取樣率與迷你 HUD */
+"advanced.show_sample_rate" = "在選單列顯示取樣率";
+"advanced.hud_mode" = "迷你 HUD";
+"hud.mode_off" = "關閉";
+"hud.mode_auto_toast" = "自動提示";
+"hud.mode_pinned" = "釘選顯示";
+"hud.pin_tooltip" = "釘選懸浮迷你 HUD";
+"hud.unpin_tooltip" = "取消釘選迷你 HUD";
+
+/* 訊號路徑與音訊儀表 */
+"signal.title" = "訊號路徑";
+"signal.grade_idle" = "待機";
+"signal.grade_bit_exact" = "Bit-Exact";
+"signal.grade_bit_exact_short" = "Bit-Exact";
+"signal.grade_processed" = "Hi-Res";
+"signal.grade_degraded" = "警告";
+"signal.stage_capture" = "遠端擷取";
+"signal.stage_link" = "Thunderbolt 連線";
+"signal.stage_processing" = "訊號處理";
+"signal.stage_output" = "主輸出 DAC";
+"signal.bit_depth_ch" = "%d-bit Float · %dch";
+"signal.mbps_uncompressed" = "%.2f Mbps 無壓縮";
+"signal.loss_count" = "遺失 %llu";
+"signal.underrun_count" = "欠載 %llu";
+"signal.volume_bypass" = "音量 100% 直通";
+"signal.volume_scaled" = "音量 %d%%";
+"signal.asrc_ppm" = "ASRC %.1f ppm";
+"signal.no_dsp" = "無 DSP";
+"signal.crc_verified" = "CRC32 %@ ✓";
+"signal.crc_windows" = "已驗證 %llu 個視窗";
+"signal.crc_mismatch" = "CRC32 校驗不符";
+"signal.crc_pending" = "正在校驗 CRC32...";
+"signal.crc_unsupported" = "舊版對端（無 CRC）";
+"signal.matched_1to1" = "%@ · 1:1 匹配";
+"signal.resampled" = "%@ · ASRC 重取樣";
+"signal.waiting_stream" = "正在等待音訊串流...";
+"signal.details_expand" = "顯示訊號路徑詳情";
+"signal.details_collapse" = "隱藏訊號路徑詳情";
+"signal.float_pcm" = "32-bit Float PCM";

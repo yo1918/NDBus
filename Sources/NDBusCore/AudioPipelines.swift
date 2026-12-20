@@ -68,11 +68,12 @@ final class OutboundRoute {
     let sender: PCMStreamSender
     let format: PCMFormat
 
-    init(route: AudioRoute, signature: String, capture: any AudioCaptureSource, host: String, port: UInt16) throws {
+    init(route: AudioRoute, signature: String, capture: any AudioCaptureSource, host: String, port: UInt16,
+         onChecksum: (@Sendable (StreamChecksum) -> Void)? = nil) throws {
         self.route = route
         self.signature = signature
         self.capture = capture
-        sender = try PCMStreamSender(route: route, format: .stereo48k, host: host, port: port)
+        sender = try PCMStreamSender(route: route, format: .stereo48k, host: host, port: port, onChecksum: onChecksum)
         format = try capture.start(writingTo: sender.producer)
         sender.setSampleRate(format.sampleRate)
         sender.start()
@@ -92,11 +93,30 @@ final class PlaybackInbound: @unchecked Sendable {
     private let box: RendererBox
 
     init(signature: String, port: UInt16, bindAddress: String, allowedSource: String?,
+         checksumVerifier: StreamChecksumVerifier? = nil,
          onFormat: @escaping @Sendable (PCMFormat) -> Void) throws {
         self.signature = signature
         let box = RendererBox(onFormat: onFormat)
+        let checksumAccumulator = StreamChecksumAccumulator(route: .remoteOutputToLocal)
         receiver = try PCMStreamReceiver(route: .remoteOutputToLocal, port: port, bindAddress: bindAddress,
                                          allowedSourceHost: allowedSource) { header, samples, continuity in
+            if let checksumVerifier {
+                let isDiscontinuity: Bool
+                switch continuity {
+                case .continuous: isDiscontinuity = header.isDiscontinuity
+                case .gap, .restart: isDiscontinuity = true
+                }
+                if let checksum = checksumAccumulator.process(
+                    streamID: header.streamID,
+                    isDiscontinuity: isDiscontinuity,
+                    streamFrame: header.streamFrame,
+                    samples: samples,
+                    frameCount: header.frameCount,
+                    channels: header.channels
+                ) {
+                    checksumVerifier.recordLocal(checksum)
+                }
+            }
             box.deliver(header: header, samples: samples, continuity: continuity)
         }
         self.box = box

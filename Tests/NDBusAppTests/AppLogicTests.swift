@@ -18,6 +18,85 @@ final class AppLogicTests: XCTestCase {
         XCTAssertEqual(MenuBarStatus.make(masterEnabled: false, peerConnected: false, l10n: en).text, "OFF")
     }
 
+    func testMenuBarShowsLiveSampleRateWhenEnabledAndConnected() {
+        XCTAssertEqual(
+            MenuBarStatus.make(masterEnabled: true, peerConnected: true, sampleRateHz: 96_000, showSampleRate: true, l10n: en),
+            MenuBarStatus(symbol: "waveform.circle.fill", text: "96 kHz")
+        )
+        XCTAssertEqual(
+            MenuBarStatus.make(masterEnabled: true, peerConnected: true, sampleRateHz: 44_100, showSampleRate: true, l10n: ko),
+            MenuBarStatus(symbol: "waveform.circle.fill", text: "44.1 kHz")
+        )
+        XCTAssertEqual(
+            MenuBarStatus.make(masterEnabled: true, peerConnected: true, sampleRateHz: 96_000, showSampleRate: false, l10n: en).text,
+            "ON"
+        )
+        XCTAssertEqual(
+            MenuBarStatus.make(masterEnabled: true, peerConnected: true, sampleRateHz: nil, showSampleRate: true, l10n: en).text,
+            "ON"
+        )
+        XCTAssertEqual(
+            MenuBarStatus.make(masterEnabled: true, peerConnected: false, sampleRateHz: 96_000, showSampleRate: true, l10n: en).text,
+            "Wait"
+        )
+        XCTAssertEqual(
+            MenuBarStatus.make(masterEnabled: false, peerConnected: true, sampleRateHz: 96_000, showSampleRate: true, l10n: en).text,
+            "OFF"
+        )
+    }
+
+    func testPeakMeterStateMappingAndFormatting() {
+        XCTAssertEqual(PeakMeterState.normalized(-48), 0, accuracy: 1e-6)
+        XCTAssertEqual(PeakMeterState.normalized(-90), 0, accuracy: 1e-6)
+        XCTAssertEqual(PeakMeterState.normalized(-24), 0.5, accuracy: 1e-6)
+        XCTAssertEqual(PeakMeterState.normalized(-12), 0.75, accuracy: 1e-6)
+        XCTAssertEqual(PeakMeterState.normalized(0), 1, accuracy: 1e-6)
+        XCTAssertEqual(PeakMeterState.formattedDB(-48), "−∞")
+        XCTAssertEqual(PeakMeterState.formattedDB(-8.2), "-8.2")
+        XCTAssertEqual(PeakMeterState.formattedDB(0), "0.0")
+    }
+
+    func testPeakMeterTrackerAttackHoldAndDecay() {
+        var tracker = PeakMeterTracker(floorDB: -48, fallRateDBPerSecond: 20, holdDuration: 1.0, holdDecayDBPerSecond: 10)
+        // Instant attack to -6.02 dBFS (linear 0.5) on left, -12.04 dBFS (0.25) on right
+        let s1 = tracker.update(levels: StereoPeakLevels(left: 0.5, right: 0.25), now: 10.0)
+        XCTAssertEqual(s1.leftDB, -6.02, accuracy: 0.1)
+        XCTAssertEqual(s1.leftHoldDB, s1.leftDB, accuracy: 0.01)
+        XCTAssertEqual(s1.rightDB, -12.04, accuracy: 0.1)
+
+        // 0.5s later with silence: bar falls ~10 dB, hold stays pinned at -6.02 dB
+        let s2 = tracker.update(levels: .zero, now: 10.5)
+        XCTAssertEqual(s2.leftDB, -16.02, accuracy: 0.15)
+        XCTAssertEqual(s2.leftHoldDB, s1.leftDB, accuracy: 0.01)
+
+        // After hold expires (11.0s) and another 0.5s elapses (11.5s): hold decays ~5 dB
+        _ = tracker.update(levels: .zero, now: 11.0)
+        let s3 = tracker.update(levels: .zero, now: 11.5)
+        XCTAssertLessThan(s3.leftHoldDB, s1.leftDB - 4.0)
+        XCTAssertGreaterThan(s3.leftHoldDB, s3.leftDB)
+
+        tracker.reset()
+        XCTAssertEqual(tracker.state, .zero)
+    }
+
+    func testSignalPathWordingAndHUDModes() {
+        XCTAssertEqual(Wording.formatCRC32Hex(0x00AB_12EF), "00AB12EF")
+        XCTAssertEqual(Wording.formatCRC32Hex(0x62D4_13C4), "62D413C4")
+        XCTAssertEqual(Wording.sampleRateNumber(96_000), "96")
+        XCTAssertEqual(Wording.sampleRateNumber(44_100), "44.1")
+        XCTAssertEqual(Wording.signalGrade(.bitExact, short: false, l10n: en), "Bit-Exact")
+        XCTAssertEqual(Wording.signalGrade(.bitExact, short: true, l10n: en), "Bit-Exact")
+        XCTAssertEqual(Wording.signalGrade(.bitExact, short: false, l10n: ko), "Bit-Exact")
+        XCTAssertEqual(Wording.signalGrade(.processed, l10n: en), "Hi-Res")
+        XCTAssertEqual(Wording.signalGrade(.processed, l10n: ko), "Hi-Res")
+        XCTAssertEqual(Wording.signalGrade(.degraded, l10n: en), "Alert")
+        XCTAssertEqual(Wording.signalGrade(.degraded, l10n: ko), "경고")
+        XCTAssertEqual(Wording.signalGrade(.idle, l10n: ko), "대기")
+        XCTAssertEqual(Wording.hudModeName(.off, l10n: en), "Off")
+        XCTAssertEqual(Wording.hudModeName(.autoToast, l10n: en), "Auto Toast")
+        XCTAssertEqual(Wording.hudModeName(.pinned, l10n: ko), "항상 표시")
+    }
+
     func testConnectionWording() {
         XCTAssertEqual(Wording.connection(role: .controller, masterEnabled: true, connected: true, rtt: 0.6, peerName: "Mac mini", l10n: en),
                        "Connected to Mac mini · 0.6 ms")

@@ -326,4 +326,136 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(controllerModel.snapshot.lastError)
         XCTAssertFalse(controllerStore.load().masterEnabled)
     }
+
+    func testMenuBarSampleRateAndHUDModePersistAndToggle() {
+        let (model, _) = makeModel()
+        XCTAssertTrue(model.snapshot.showSampleRateInMenuBar)
+        XCTAssertEqual(model.snapshot.hudMode, .autoToast)
+
+        model.setShowSampleRateInMenuBar(false)
+        model.setHUDMode(.pinned)
+        XCTAssertFalse(model.snapshot.showSampleRateInMenuBar)
+        XCTAssertEqual(model.snapshot.hudMode, .pinned)
+
+        let saved = NDBusConfigStore(fileURL: configURL).load()
+        XCTAssertFalse(saved.showSampleRateInMenuBar)
+        XCTAssertEqual(saved.hudMode, .pinned)
+
+        model.togglePinnedHUD()
+        XCTAssertEqual(model.snapshot.hudMode, .autoToast)
+        model.togglePinnedHUD()
+        XCTAssertEqual(model.snapshot.hudMode, .pinned)
+    }
+
+    func testSignalPathDefaultsIdleAndMeterPollingIsVisibilityGated() {
+        let (model, _) = makeModel()
+        XCTAssertEqual(model.snapshot.signalPath.grade, .idle)
+        XCTAssertFalse(model.isMeterPollingActive)
+
+        model.setPopoverVisible(true)
+        XCTAssertTrue(model.isMeterPollingActive)
+
+        model.setHUDVisible(true)
+        model.setPopoverVisible(false)
+        XCTAssertTrue(model.isMeterPollingActive)
+
+        model.setHUDVisible(false)
+        XCTAssertFalse(model.isMeterPollingActive)
+        XCTAssertEqual(model.snapshot.peakMeter, .zero)
+    }
+
+    func testPreviewModelPreservesSignalPathAndNeverPolls() {
+        let snap = PreviewScene.signalPath.snapshot(languageOverride: "en")
+        let model = AppModel.preview(snap)
+        XCTAssertEqual(model.snapshot.signalPath.grade, .bitExact)
+        XCTAssertEqual(model.snapshot.menuBar.text, "96 kHz")
+        XCTAssertEqual(model.snapshot.peakMeter.leftDB, -8.2, accuracy: 0.01)
+
+        model.setPopoverVisible(true)
+        model.setHUDVisible(true)
+        model.setHUDMode(.off)
+        model.setShowSampleRateInMenuBar(false)
+        XCTAssertFalse(model.isMeterPollingActive)
+        XCTAssertEqual(model.snapshot.hudMode, .pinned)
+        XCTAssertTrue(model.snapshot.showSampleRateInMenuBar)
+    }
+
+    func testControllerVirtualMicStreamingClearsImmediatelyWhenMicRouteOrMasterOff() async throws {
+        final class StreamingStubSink: VirtualMicSink, @unchecked Sendable {
+            var state: VirtualMicSinkState {
+                VirtualMicSinkState(backend: "halDriver", isReady: true, isStreaming: true,
+                                    format: PCMFormat(sampleRate: 48_000, channels: 1), detail: "")
+            }
+            func start(format: PCMFormat) throws {}
+            @discardableResult func write(_ samples: UnsafePointer<Float>, frames: Int) -> Int { frames }
+            func stop() {}
+        }
+
+        let base = UInt16.random(in: 30_000...45_000)
+        let ports = NDBusEngineDependencies.Ports(control: base, pcmRemoteOutputToLocal: base + 1,
+                                                  pcmLocalMicToRemote: base + 2, discovery: base + 3)
+        let controllerDir = dir.appendingPathComponent("ctrl-vmic")
+        let agentDir = dir.appendingPathComponent("agent-vmic")
+        let controllerStore = NDBusConfigStore(fileURL: controllerDir.appendingPathComponent("config.json"))
+        let agentStore = NDBusConfigStore(fileURL: agentDir.appendingPathComponent("config.json"))
+        _ = try controllerStore.update {
+            $0.roleOverride = .controller
+            $0.masterEnabled = true
+            $0.remoteOutputToLocal = false
+            $0.localMicToRemote = true
+            $0.languageOverride = "en"
+        }
+        _ = try agentStore.update {
+            $0.roleOverride = .agent
+            $0.remoteOutputToLocal = false
+            $0.localMicToRemote = false
+        }
+
+        var agentDeps = NDBusEngineDependencies(configStore: agentStore, virtualMicSink: StreamingStubSink())
+        agentDeps.enableDiscovery = false
+        agentDeps.observeSystem = false
+        agentDeps.bridgeProvider = { nil }
+        agentDeps.listDevices = { [] }
+        agentDeps.ports = ports
+
+        var controllerDeps = NDBusEngineDependencies(configStore: controllerStore)
+        controllerDeps.enableDiscovery = false
+        controllerDeps.observeSystem = false
+        controllerDeps.bridgeProvider = { nil }
+        controllerDeps.listDevices = { [] }
+        controllerDeps.ports = ports
+        controllerDeps.fixedPeerHost = "127.0.0.1"
+
+        let agent = NDBusEngine(dependencies: agentDeps)
+        let controller = NDBusEngine(dependencies: controllerDeps)
+        let model = AppModel(
+            engine: controller,
+            launchAgent: FileLaunchAgent(plistURL: dir.appendingPathComponent("a.plist"), appPath: "/x"),
+            configStore: controllerStore,
+            virtualMicState: { self.noMic }
+        )
+        agent.start()
+        controller.start()
+        defer { controller.stop(); agent.stop() }
+
+        for _ in 0..<150 where !(controller.isPeerValidated && agent.isPeerValidated) {
+            try await Task.sleep(for: .milliseconds(30))
+        }
+        XCTAssertTrue(controller.isPeerValidated)
+
+        _ = try await controller.refreshRemoteVirtualMic()
+        XCTAssertEqual(controller.remoteVirtualMic?.isStreaming, true)
+        XCTAssertTrue(model.snapshot.virtualMicStreaming)
+
+        // Turning off localMicToRemote must clear virtualMicStreaming immediately even while remoteVirtualMic.isStreaming is still true
+        model.setMic(false)
+        XCTAssertEqual(controller.remoteVirtualMic?.isStreaming, true)
+        XCTAssertFalse(model.snapshot.virtualMicStreaming)
+
+        // Turning it back on restores streaming; turning master OFF clears it immediately too
+        model.setMic(true)
+        XCTAssertTrue(model.snapshot.virtualMicStreaming)
+        model.setMaster(false)
+        XCTAssertFalse(model.snapshot.virtualMicStreaming)
+    }
 }

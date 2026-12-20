@@ -1,5 +1,12 @@
 import Foundation
 
+/// Display mode for the floating audio quality / telemetry HUD overlay.
+public enum HUDDisplayMode: String, Codable, Sendable, CaseIterable {
+    case off
+    case autoToast
+    case pinned
+}
+
 /// Persisted user configuration restored across app launches.
 public struct NDBusConfig: Codable, Sendable, Hashable {
     public var masterEnabled = false
@@ -27,6 +34,10 @@ public struct NDBusConfig: Codable, Sendable, Hashable {
     public var languageOverride: String?
     /// Whether the user has dismissed/completed the first-run Setup Guide on this Mac.
     public var hasCompletedSetup = false
+    /// Whether the active sample rate badge is displayed next to the menu bar icon.
+    public var showSampleRateInMenuBar: Bool = true
+    /// Floating signal-path HUD behavior.
+    public var hudMode: HUDDisplayMode = .autoToast
     /// Persistent unique node identifier used in discovery beacons and handshake.
     public var nodeID = UUID()
 
@@ -35,7 +46,8 @@ public struct NDBusConfig: Codable, Sendable, Hashable {
     private enum CodingKeys: String, CodingKey {
         case masterEnabled, remoteOutputToLocal, muteRemoteSpeaker, localMicToRemote, volume
         case outputDeviceUID, inputDeviceUID, remoteOutputDeviceUID, bufferPreset, voiceProcessingEnabled
-        case sampleRateSync, roleOverride, manualPeerHost, languageOverride, hasCompletedSetup, nodeID
+        case sampleRateSync, roleOverride, manualPeerHost, languageOverride, hasCompletedSetup
+        case showSampleRateInMenuBar, hudMode, nodeID
     }
 
     private enum LegacyCodingKeys: String, CodingKey {
@@ -76,6 +88,8 @@ public struct NDBusConfig: Codable, Sendable, Hashable {
             // Existing configs from earlier versions that already enabled sharing or chose a role skip first-run onboarding.
             hasCompletedSetup = masterEnabled || roleOverride != nil
         }
+        showSampleRateInMenuBar = try c.decodeIfPresent(Bool.self, forKey: .showSampleRateInMenuBar) ?? d.showSampleRateInMenuBar
+        hudMode = try c.decodeIfPresent(HUDDisplayMode.self, forKey: .hudMode) ?? d.hudMode
         nodeID = try c.decodeIfPresent(UUID.self, forKey: .nodeID) ?? d.nodeID
     }
 }

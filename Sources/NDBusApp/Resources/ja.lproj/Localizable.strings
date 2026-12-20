@@ -122,3 +122,43 @@
 "setup.driver_invalid_signature" = "ドライバのコード署名検証に失敗しました。";
 "setup.driver_install_failed" = "ドライバのインストールに失敗しました: %@";
 "panel.bridge_missing_hint" = "Thunderboltケーブルが検出されません。セットアップガイドを開いて確認してください。";
+
+/* メニューバー サンプルレート・ミニHUD */
+"advanced.show_sample_rate" = "メニューバーにサンプルレートを表示";
+"advanced.hud_mode" = "ミニ HUD";
+"hud.mode_off" = "オフ";
+"hud.mode_auto_toast" = "自動トースト";
+"hud.mode_pinned" = "常時表示";
+"hud.pin_tooltip" = "フローティング ミニ HUD を固定";
+"hud.unpin_tooltip" = "ミニ HUD の固定を解除";
+
+/* シグナルパス・オーディオ計測 */
+"signal.title" = "シグナルパス";
+"signal.grade_idle" = "待機";
+"signal.grade_bit_exact" = "Bit-Exact";
+"signal.grade_bit_exact_short" = "Bit-Exact";
+"signal.grade_processed" = "Hi-Res";
+"signal.grade_degraded" = "警告";
+"signal.stage_capture" = "リモートキャプチャ";
+"signal.stage_link" = "Thunderbolt リンク";
+"signal.stage_processing" = "信号処理";
+"signal.stage_output" = "メイン出力 DAC";
+"signal.bit_depth_ch" = "%d-bit Float · %dch";
+"signal.mbps_uncompressed" = "%.2f Mbps 非圧縮";
+"signal.loss_count" = "ロス %llu";
+"signal.underrun_count" = "アンダーラン %llu";
+"signal.volume_bypass" = "音量 100% バイパス";
+"signal.volume_scaled" = "音量 %d%%";
+"signal.asrc_ppm" = "ASRC %.1f ppm";
+"signal.no_dsp" = "DSP なし";
+"signal.crc_verified" = "CRC32 %@ ✓";
+"signal.crc_windows" = "%llu ウィンドウ検証済み";
+"signal.crc_mismatch" = "CRC32 不一致";
+"signal.crc_pending" = "CRC32 検証中...";
+"signal.crc_unsupported" = "旧バージョンピア (CRC 非対応)";
+"signal.matched_1to1" = "%@ · 1:1 一致";
+"signal.resampled" = "%@ · ASRC リサンプリング";
+"signal.waiting_stream" = "オーディオストリーム待機中...";
+"signal.details_expand" = "シグナルパスの詳細を表示";
+"signal.details_collapse" = "シグナルパスの詳細を隠す";
+"signal.float_pcm" = "32-bit Float PCM";

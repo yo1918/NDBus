@@ -122,3 +122,43 @@
 "setup.driver_invalid_signature" = "驱动代码签名校验失败。";
 "setup.driver_install_failed" = "驱动安装失败：%@";
 "panel.bridge_missing_hint" = "未检测到雷雳线。请打开设置指南查看帮助。";
+
+/* 菜单栏采样率与迷你 HUD */
+"advanced.show_sample_rate" = "在菜单栏显示采样率";
+"advanced.hud_mode" = "迷你 HUD";
+"hud.mode_off" = "关闭";
+"hud.mode_auto_toast" = "自动提示";
+"hud.mode_pinned" = "固定显示";
+"hud.pin_tooltip" = "固定悬浮迷你 HUD";
+"hud.unpin_tooltip" = "取消固定迷你 HUD";
+
+/* 信号路径与音频仪表 */
+"signal.title" = "信号路径";
+"signal.grade_idle" = "待机";
+"signal.grade_bit_exact" = "Bit-Exact";
+"signal.grade_bit_exact_short" = "Bit-Exact";
+"signal.grade_processed" = "Hi-Res";
+"signal.grade_degraded" = "警告";
+"signal.stage_capture" = "远程采集";
+"signal.stage_link" = "雷雳链路";
+"signal.stage_processing" = "信号处理";
+"signal.stage_output" = "主输出 DAC";
+"signal.bit_depth_ch" = "%d-bit Float · %dch";
+"signal.mbps_uncompressed" = "%.2f Mbps 无压缩";
+"signal.loss_count" = "丢帧 %llu";
+"signal.underrun_count" = "欠载 %llu";
+"signal.volume_bypass" = "音量 100% 直通";
+"signal.volume_scaled" = "音量 %d%%";
+"signal.asrc_ppm" = "ASRC %.1f ppm";
+"signal.no_dsp" = "无 DSP";
+"signal.crc_verified" = "CRC32 %@ ✓";
+"signal.crc_windows" = "已验证 %llu 个窗口";
+"signal.crc_mismatch" = "CRC32 校验不匹配";
+"signal.crc_pending" = "正在校验 CRC32...";
+"signal.crc_unsupported" = "旧版对端（无 CRC）";
+"signal.matched_1to1" = "%@ · 1:1 匹配";
+"signal.resampled" = "%@ · ASRC 重采样";
+"signal.waiting_stream" = "正在等待音频流...";
+"signal.details_expand" = "展开信号路径详情";
+"signal.details_collapse" = "收起信号路径详情";
+"signal.float_pcm" = "32-bit Float PCM";

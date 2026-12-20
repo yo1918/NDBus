@@ -73,14 +73,31 @@ public struct HelloInfo: Codable, Sendable, Hashable {
     public var hostName: String
     public var protocolVersion: Int
     public var bridgeAddress: String?
+    public var capabilities: [String]?
 
     public init(nodeID: UUID, role: NodeRole, hostName: String,
-                protocolVersion: Int = NDBusNetwork.protocolVersion, bridgeAddress: String?) {
+                protocolVersion: Int = NDBusNetwork.protocolVersion, bridgeAddress: String?,
+                capabilities: [String]? = ["checksum-v1"]) {
         self.nodeID = nodeID
         self.role = role
         self.hostName = hostName
         self.protocolVersion = protocolVersion
         self.bridgeAddress = bridgeAddress
+        self.capabilities = capabilities
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case nodeID, role, hostName, protocolVersion, bridgeAddress, capabilities
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        nodeID = try c.decode(UUID.self, forKey: .nodeID)
+        role = try c.decode(NodeRole.self, forKey: .role)
+        hostName = try c.decode(String.self, forKey: .hostName)
+        protocolVersion = try c.decode(Int.self, forKey: .protocolVersion)
+        bridgeAddress = try c.decodeIfPresent(String.self, forKey: .bridgeAddress)
+        capabilities = try c.decodeIfPresent([String].self, forKey: .capabilities)
     }
 }
 
@@ -108,6 +125,8 @@ public enum ControlMessage: Codable, Sendable, Hashable {
     case state(RemoteNodeState)
     /// Explicit local user toggle on the agent; adopted by the controller.
     case localChange(RemoteNodeState)
+    /// Out-of-band periodic CRC32 checksum of raw transmitted PCM frames for bit-exact verification.
+    case streamChecksum(StreamChecksum)
     case ack
     case error(code: String, message: String)
 }

@@ -11,16 +11,139 @@ enum NDBusAppInfo {
 
 // MARK: - Menu Bar Label
 
-/// Menu bar icon + localized status text (ON / OFF / Wait).
+/// Menu bar icon + localized status text (ON / OFF / Wait / live sample rate like "96 kHz").
 struct MenuBarStatus: Equatable {
     var symbol: String
     var text: String
 
-    static func make(masterEnabled: Bool, peerConnected: Bool, l10n: L10n = L10n(languageOverride: "en")) -> MenuBarStatus {
+    static func make(
+        masterEnabled: Bool,
+        peerConnected: Bool,
+        sampleRateHz: Double? = nil,
+        showSampleRate: Bool = false,
+        l10n: L10n = L10n(languageOverride: "en")
+    ) -> MenuBarStatus {
         switch (masterEnabled, peerConnected) {
-        case (false, _): MenuBarStatus(symbol: "waveform.slash", text: l10n.string("menubar.off"))
-        case (true, true): MenuBarStatus(symbol: "waveform.circle.fill", text: l10n.string("menubar.on"))
-        case (true, false): MenuBarStatus(symbol: "waveform.badge.exclamationmark", text: l10n.string("menubar.waiting"))
+        case (false, _):
+            return MenuBarStatus(symbol: "waveform.slash", text: l10n.string("menubar.off"))
+        case (true, false):
+            return MenuBarStatus(symbol: "waveform.badge.exclamationmark", text: l10n.string("menubar.waiting"))
+        case (true, true):
+            if showSampleRate, let sampleRateHz, sampleRateHz.isFinite, sampleRateHz > 0 {
+                return MenuBarStatus(symbol: "waveform.circle.fill", text: Wording.kilohertz(sampleRateHz))
+            }
+            return MenuBarStatus(symbol: "waveform.circle.fill", text: l10n.string("menubar.on"))
+        }
+    }
+}
+
+// MARK: - Studio Peak Meter
+
+/// Calibrated stereo L/R peak meter readout (dBFS on a -48 dB .. 0 dB display scale) with peak-hold markers.
+struct PeakMeterState: Equatable, Sendable {
+    static let floorDB: Float = -48
+    static let zero = PeakMeterState(leftDB: floorDB, rightDB: floorDB, leftHoldDB: floorDB, rightHoldDB: floorDB)
+
+    var leftDB: Float
+    var rightDB: Float
+    var leftHoldDB: Float
+    var rightHoldDB: Float
+
+    /// Maps a dBFS value in `[floor, 0]` to a normalized `0...1` meter fraction.
+    static func normalized(_ db: Float, floor: Float = floorDB) -> Double {
+        guard db.isFinite else { return 0 }
+        if db <= floor { return 0 }
+        if db >= 0 { return 1 }
+        return Double((db - floor) / (0 - floor))
+    }
+
+    /// Formats dBFS for studio instrumentation (`"-8.2"`, `"0.0"`, or `"−∞"` at or below floor).
+    static func formattedDB(_ db: Float, floor: Float = floorDB) -> String {
+        guard db.isFinite, db > floor + 0.05 else { return "−∞" }
+        if db >= -0.05 { return "0.0" }
+        return String(format: "%.1f", db)
+    }
+}
+
+/// Deterministic ballistic peak-meter and peak-hold tracker updated at ~15 Hz while UI is visible.
+struct PeakMeterTracker: Sendable {
+    var floorDB: Float = PeakMeterState.floorDB
+    var fallRateDBPerSecond: Float = 26
+    var holdDuration: TimeInterval = 1.1
+    var holdDecayDBPerSecond: Float = 18
+
+    private var leftDB: Float
+    private var rightDB: Float
+    private var leftHoldDB: Float
+    private var rightHoldDB: Float
+    private var leftHoldUntil: TimeInterval = 0
+    private var rightHoldUntil: TimeInterval = 0
+    private var lastUpdate: TimeInterval?
+
+    init(
+        floorDB: Float = PeakMeterState.floorDB,
+        fallRateDBPerSecond: Float = 26,
+        holdDuration: TimeInterval = 1.1,
+        holdDecayDBPerSecond: Float = 18
+    ) {
+        self.floorDB = floorDB
+        self.fallRateDBPerSecond = fallRateDBPerSecond
+        self.holdDuration = holdDuration
+        self.holdDecayDBPerSecond = holdDecayDBPerSecond
+        self.leftDB = floorDB
+        self.rightDB = floorDB
+        self.leftHoldDB = floorDB
+        self.rightHoldDB = floorDB
+    }
+
+    var state: PeakMeterState {
+        PeakMeterState(leftDB: leftDB, rightDB: rightDB, leftHoldDB: leftHoldDB, rightHoldDB: rightHoldDB)
+    }
+
+    mutating func reset() {
+        leftDB = floorDB
+        rightDB = floorDB
+        leftHoldDB = floorDB
+        rightHoldDB = floorDB
+        leftHoldUntil = 0
+        rightHoldUntil = 0
+        lastUpdate = nil
+    }
+
+    @discardableResult
+    mutating func update(levels: StereoPeakLevels, now: TimeInterval) -> PeakMeterState {
+        let dt = lastUpdate.map { max(0, min(0.5, now - $0)) } ?? 0
+        lastUpdate = now
+
+        let targetLeft = StereoPeakLevels.linearToDBFS(levels.left, floor: floorDB)
+        let targetRight = StereoPeakLevels.linearToDBFS(levels.right, floor: floorDB)
+
+        updateChannel(target: targetLeft, current: &leftDB, hold: &leftHoldDB, holdUntil: &leftHoldUntil, now: now, dt: dt)
+        updateChannel(target: targetRight, current: &rightDB, hold: &rightHoldDB, holdUntil: &rightHoldUntil, now: now, dt: dt)
+        return state
+    }
+
+    private func updateChannel(
+        target: Float,
+        current: inout Float,
+        hold: inout Float,
+        holdUntil: inout TimeInterval,
+        now: TimeInterval,
+        dt: TimeInterval
+    ) {
+        if target >= current {
+            current = target
+        } else {
+            let fall = Float(dt) * fallRateDBPerSecond
+            current = max(target, max(floorDB, current - fall))
+        }
+
+        if target >= hold {
+            hold = target
+            holdUntil = now + holdDuration
+        } else if now >= holdUntil {
+            let decay = Float(dt) * holdDecayDBPerSecond
+            hold = max(current, max(floorDB, hold - decay))
         }
     }
 }
@@ -69,6 +192,27 @@ enum Wording {
     }
 
     static func kilohertz(_ rate: Double) -> String { "\(String(format: "%g", rate / 1000)) kHz" }
+
+    static func sampleRateNumber(_ rate: Double) -> String { String(format: "%g", rate / 1000) }
+
+    static func formatCRC32Hex(_ crc: UInt32) -> String { String(format: "%08X", crc) }
+
+    static func signalGrade(_ grade: SignalPathGrade, short: Bool = false, l10n: L10n = L10n(languageOverride: "en")) -> String {
+        switch grade {
+        case .idle: l10n.string("signal.grade_idle")
+        case .bitExact: l10n.string(short ? "signal.grade_bit_exact_short" : "signal.grade_bit_exact")
+        case .processed: l10n.string("signal.grade_processed")
+        case .degraded: l10n.string("signal.grade_degraded")
+        }
+    }
+
+    static func hudModeName(_ mode: HUDDisplayMode, l10n: L10n = L10n(languageOverride: "en")) -> String {
+        switch mode {
+        case .off: l10n.string("hud.mode_off")
+        case .autoToast: l10n.string("hud.mode_auto_toast")
+        case .pinned: l10n.string("hud.mode_pinned")
+        }
+    }
 
     /// Stream format and link summary line. `underruns` is shown only on the playback side (`nil` hides it).
     static func quality(masterEnabled: Bool, format: PCMFormat?, rtt: Double?, underruns: UInt64?, passthrough: Bool,
@@ -169,6 +313,11 @@ struct PanelSnapshot: Equatable {
     var qualityLine = ""
     var bufferPreset: BufferPreset = .hifiStable
     var sampleRateSync = true
+    var showSampleRateInMenuBar = true
+    var hudMode: HUDDisplayMode = .autoToast
+    var signalPath: AudioSignalPath = .idle
+    var peakMeter: PeakMeterState = .zero
+    var activeStreamSampleRateHz: Double?
     var launchAtLogin = true
     var hasCompletedSetup = false
     var canInstallEmbeddedDriver = false
@@ -177,7 +326,16 @@ struct PanelSnapshot: Equatable {
     var driverInstallFailed = false
     var lastError: String?
 
-    var menuBar: MenuBarStatus { .make(masterEnabled: masterEnabled, peerConnected: connected, l10n: l10n) }
+    var menuBar: MenuBarStatus {
+        let liveRate = signalPath.sourceSampleRate ?? activeStreamSampleRateHz
+        return .make(
+            masterEnabled: masterEnabled,
+            peerConnected: connected,
+            sampleRateHz: liveRate,
+            showSampleRate: showSampleRateInMenuBar,
+            l10n: l10n
+        )
+    }
     var connectionText: String {
         Wording.connection(role: role, masterEnabled: masterEnabled, connected: connected, rtt: rtt,
                            peerName: connected ? peerName : nil, l10n: l10n)

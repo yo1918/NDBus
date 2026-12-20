@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import NDBusCore
 
-/// First-run (and re-openable) 4-step Setup Guide window localized in all 10 languages.
+/// First-run (and re-openable) 4-step Setup Guide window in the unified NDBus Obsidian Velvet Black Glass aesthetic.
 struct SetupGuideView: View {
     let model: AppModel
     let onDone: () -> Void
@@ -21,42 +21,59 @@ struct SetupGuideView: View {
                 }
                 .padding(.vertical, 2)
             }
-            Divider()
+            .scrollIndicators(.hidden)
+            ObsidianDivider()
             footer(s, l10n: l10n)
         }
-        .padding(20)
-        .frame(width: 520, height: 660)
+        .padding(22)
+        .frame(width: 536, height: 676)
+        .background(
+            ZStack(alignment: .top) {
+                LinearGradient(
+                    colors: [ObsidianPalette.shellTop, ObsidianPalette.shellMid, ObsidianPalette.shellBottom],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                CrystalWaveformWatermark(opacityScale: 0.75)
+                    .frame(height: 92)
+                    .padding(.top, 8)
+            }
+        )
+        .preferredColorScheme(.dark)
     }
 
     // MARK: Header
 
     private func header(_ l10n: L10n) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 14) {
             if let icon = AppIcon.loadMasterImage() {
                 Image(nsImage: icon)
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fit)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 46, height: 46)
+                    .shadow(color: .black.opacity(0.60), radius: 8, y: 3)
             } else {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 11)
-                        .fill(LinearGradient(
-                            colors: [Color(red: 0.10, green: 0.16, blue: 0.40), Color(red: 0.30, green: 0.45, blue: 0.98)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ))
-                        .frame(width: 42, height: 42)
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(ObsidianPalette.controlFill)
+                        .frame(width: 44, height: 44)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8)
+                        )
                     Image(systemName: "waveform")
                         .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(ObsidianPalette.textPrimary)
                 }
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(l10n.string("setup.window_title")).font(.title3.weight(.semibold))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(l10n.string("setup.window_title"))
+                    .font(.system(size: 16.5, weight: .semibold))
+                    .foregroundStyle(ObsidianPalette.textPrimary)
                 Text(l10n.string("setup.subtitle"))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12))
+                    .foregroundStyle(ObsidianPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
@@ -90,32 +107,48 @@ struct SetupGuideView: View {
         Button {
             model.setRole(role)
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 7) {
                 HStack {
                     Image(systemName: symbol)
-                        .font(.title3)
-                        .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(selected ? ObsidianPalette.textPrimary : ObsidianPalette.textMuted)
                     Spacer()
                     if selected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(Color.accentColor)
+                        OpticalStatusDot(color: ObsidianPalette.mintPlatinum, size: 6.5, haloSize: 13, active: true)
+                    } else {
+                        Circle()
+                            .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+                            .frame(width: 11, height: 11)
                     }
                 }
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                Text(title)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(selected ? ObsidianPalette.textPrimary : ObsidianPalette.textSecondary)
                 Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 11))
+                    .foregroundStyle(ObsidianPalette.textSecondary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-            .background(selected ? Color.accentColor.opacity(0.10) : Color.primary.opacity(0.03),
-                        in: RoundedRectangle(cornerRadius: 8))
+            .padding(11)
+            .frame(maxWidth: .infinity, minHeight: 98, alignment: .topLeading)
+            .background(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(selected ? Color(red: 0.105, green: 0.118, blue: 0.152) : ObsidianPalette.troughFill.opacity(0.75))
+            )
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .strokeBorder(selected ? Color.accentColor : Color.secondary.opacity(0.25), lineWidth: selected ? 1.5 : 1)
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: selected
+                                ? [Color.white.opacity(0.32), ObsidianPalette.mintPlatinum.opacity(0.32)]
+                                : [Color.white.opacity(0.10), Color.white.opacity(0.04)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: selected ? 1.1 : 0.75
+                    )
             )
         }
         .buttonStyle(.plain)
@@ -127,28 +160,29 @@ struct SetupGuideView: View {
         stepCard(l10n.string("setup.step2_title")) {
             if let summary = s.bridgeSummary {
                 HStack(spacing: 8) {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    OpticalStatusDot(color: ObsidianPalette.mintPlatinum, size: 6.5, haloSize: 13, active: true)
                     Text(l10n.format("setup.bridge_ready", summary))
-                        .font(.callout)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(ObsidianPalette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                 }
             } else {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 9) {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "cable.connector")
-                            .font(.callout)
+                            .font(.system(size: 12))
                             .frame(width: 16, height: 16)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(ObsidianPalette.warmAmber)
                         Text(l10n.string("setup.bridge_waiting"))
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
+                            .font(.system(size: 12))
+                            .foregroundStyle(ObsidianPalette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Button(l10n.string("setup.open_network_settings")) {
                         openSystemSettings(.network)
                     }
-                    .controlSize(.small)
+                    .buttonStyle(ObsidianButtonStyle(variant: .compact))
                 }
             }
         }
@@ -159,24 +193,24 @@ struct SetupGuideView: View {
     private func permissionsStep(_ s: PanelSnapshot, l10n: L10n) -> some View {
         stepCard(l10n.string("setup.step3_title")) {
             Text(l10n.string(s.role == .controller ? "setup.perm_controller_desc" : "setup.perm_agent_desc"))
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(.system(size: 12))
+                .foregroundStyle(ObsidianPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Button(l10n.string("setup.open_local_network")) {
                     openSystemSettings(.privacyLocalNetwork)
                 }
-                .controlSize(.small)
+                .buttonStyle(ObsidianButtonStyle(variant: .compact))
                 if s.role == .controller {
                     Button(l10n.string("setup.open_microphone")) {
                         openSystemSettings(.privacyMicrophone)
                     }
-                    .controlSize(.small)
+                    .buttonStyle(ObsidianButtonStyle(variant: .compact))
                 } else {
                     Button(l10n.string("setup.open_audio_recording")) {
                         openSystemSettings(.privacyAudioCapture)
                     }
-                    .controlSize(.small)
+                    .buttonStyle(ObsidianButtonStyle(variant: .compact))
                 }
                 Spacer()
             }
@@ -189,33 +223,35 @@ struct SetupGuideView: View {
         stepCard(l10n.string("setup.step4_title")) {
             if s.role == .controller {
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    OpticalStatusDot(color: ObsidianPalette.mintPlatinum, size: 6.5, haloSize: 13, active: true)
+                        .padding(.top, 1)
                     Text(l10n.string("setup.vmic_not_needed"))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 12))
+                        .foregroundStyle(ObsidianPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else if s.virtualMic == .ndbusMic || s.virtualMic == .blackHole {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                        OpticalStatusDot(color: ObsidianPalette.mintPlatinum, size: 6.5, haloSize: 13, active: true)
                         Text(Wording.virtualMic(s.virtualMic, streaming: s.virtualMicStreaming, l10n: l10n))
-                            .font(.callout.weight(.medium))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(ObsidianPalette.textPrimary)
                     }
                     Text(l10n.string("setup.vmic_ready_desc"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(ObsidianPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Button(l10n.string("setup.open_sound_settings")) {
                         openSystemSettings(.soundInput)
                     }
-                    .controlSize(.small)
+                    .buttonStyle(ObsidianButtonStyle(variant: .compact))
                 }
             } else {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 9) {
                     Text(l10n.string("setup.vmic_install_desc"))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 12))
+                        .foregroundStyle(ObsidianPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
                         Button {
@@ -231,19 +267,19 @@ struct SetupGuideView: View {
                                 }
                             }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(ObsidianButtonStyle(variant: .prominent))
                         .disabled(s.isInstallingDriver)
                         Spacer()
                     }
                     if let message = s.driverInstallMessage {
                         Text(message)
-                            .font(.caption)
-                            .foregroundStyle(s.driverInstallFailed ? Color.red : Color.green)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(s.driverInstallFailed ? ObsidianPalette.roseClip : ObsidianPalette.mintPlatinum)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text(l10n.string("setup.vmic_blackhole_note"))
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(ObsidianPalette.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -254,38 +290,45 @@ struct SetupGuideView: View {
 
     private func footer(_ s: PanelSnapshot, l10n: L10n) -> some View {
         HStack(spacing: 12) {
-            Toggle(l10n.string("advanced.launch_at_login"),
-                   isOn: Binding(get: { s.launchAtLogin }, set: model.setLaunchAtLogin))
-                .toggleStyle(.checkbox)
-                .font(.callout)
-            Picker(l10n.string("advanced.language"),
-                   selection: Binding(get: { s.languageOverride }, set: model.setLanguage)) {
-                Text(l10n.string("advanced.language_system")).tag(String?.none)
-                ForEach(AppLanguage.supported) { language in
-                    Text(language.nativeName).tag(String?.some(language.code))
-                }
+            HStack(spacing: 7) {
+                Toggle(l10n.string("advanced.launch_at_login"),
+                       isOn: Binding(get: { s.launchAtLogin }, set: model.setLaunchAtLogin))
+                    .toggleStyle(ObsidianToggleStyle(size: .small))
+                    .labelsHidden()
+                Text(l10n.string("advanced.launch_at_login"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(ObsidianPalette.textSecondary)
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
+
+            ObsidianMenuPicker(
+                selection: s.languageOverride,
+                options: [ObsidianMenuOption(value: String?.none, label: l10n.string("advanced.language_system"))]
+                    + AppLanguage.supported.map { ObsidianMenuOption(value: String?.some($0.code), label: $0.nativeName) },
+                maxWidth: 148,
+                onSelect: model.setLanguage
+            )
+
             Spacer()
+
             Button(l10n.string("setup.done_button")) {
                 model.markSetupCompleted(true)
                 onDone()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(ObsidianButtonStyle(variant: .prominent))
             .keyboardShortcut(.defaultAction)
         }
     }
 
     private func stepCard<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.subheadline.weight(.semibold))
+        VStack(alignment: .leading, spacing: 9) {
+            Text(title)
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(ObsidianPalette.textPrimary)
             content()
         }
-        .padding(12)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+        .background(ObsidianCardSurface(cornerRadius: 14))
     }
 }
 
@@ -309,6 +352,8 @@ final class SetupWindowController: NSObject, NSWindowDelegate {
         let window = NSWindow(contentViewController: hosting)
         window.title = model.snapshot.l10n.string("setup.window_title")
         window.styleMask = [.titled, .closable]
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = NSColor(red: 0.03, green: 0.035, blue: 0.048, alpha: 1)
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.center()

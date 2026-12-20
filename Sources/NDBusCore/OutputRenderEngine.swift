@@ -1,6 +1,28 @@
 import CoreAudio
 import Foundation
 
+/// Stereo L/R linear peak amplitude snapshot with dBFS conversion helpers.
+public struct StereoPeakLevels: Sendable, Equatable {
+    public var left: Float
+    public var right: Float
+    public static let zero = StereoPeakLevels(left: 0, right: 0)
+
+    public init(left: Float, right: Float) {
+        self.left = left
+        self.right = right
+    }
+
+    public static func linearToDBFS(_ amplitude: Float, floor: Float = -60) -> Float {
+        guard amplitude.isFinite, amplitude > 0 else { return floor }
+        let db = 20 * log10f(amplitude)
+        guard db.isFinite else { return floor }
+        return min(0, max(floor, db))
+    }
+
+    public var leftDBFS: Float { Self.linearToDBFS(left) }
+    public var rightDBFS: Float { Self.linearToDBFS(right) }
+}
+
 /// 출력 IOProc 안에서 도는 렌더 상태. 포인터·숫자만 담은 POD라 ARC·락·할당이 없습니다.
 /// 반복은 모두 while입니다(-Onone 빌드의 for-in Range 반복자는 반복마다 힙 할당을 함).
 ///
@@ -40,6 +62,8 @@ public struct OutputRenderState {
     /// 스트림 경계(긴 공백·송신 재시작·링 오버런) 신호: 생산자가 경계 위치를 쓰고 세대를 올립니다.
     let reprimeGeneration: AtomicU32Slot
     let reprimeBoundary: AtomicU64Slot
+    let peakLeft: AtomicU32Slot
+    let peakRight: AtomicU32Slot
     private var seenReprime: UInt32 = 0
 
     init(ring: SPSCRingView, resampler: WindowedSincResampler, controller: DriftController, sourceSampleRate: Double,
@@ -68,6 +92,8 @@ public struct OutputRenderState {
         passthroughFrames = counters.u64(4)
         reprimeGeneration = counters.u32(5)
         reprimeBoundary = counters.u64(6)
+        peakLeft = counters.u32(7)
+        peakRight = counters.u32(8)
         seenReprime = reprimeGeneration.load()
     }
 
@@ -160,37 +186,76 @@ public struct OutputRenderState {
         case .running:
             let step = nominalStep * (1 + controller.correction)
             let exactBefore = resampler.exactFrames
-            guard resampler.process(from: ring, into: output, frames: n, step: step) else {
+            if resampler.process(from: ring, into: output, frames: n, step: step) {
+                var touched = false
+                if fadeInPosition < fadeFrames {
+                    touched = true
+                    var f = 0
+                    while f < n && fadeInPosition < fadeFrames {
+                        let fade = fadeTable[fadeInPosition]
+                        var c = 0
+                        while c < channels { output[f * channels + c] *= fade; c += 1 }
+                        fadeInPosition += 1
+                        f += 1
+                    }
+                }
+                if gain != 1 { // 1.0이면 곱셈 자체를 건너뜁니다.
+                    var i = 0
+                    while i < n * channels { output[i] *= gain; i += 1 }
+                }
+                lastFrame.update(from: output + (n - 1) * channels, count: channels)
+                let buffered = Double(ring.availableToRead + resampler.bufferedFrames) - resampler.position
+                controller.update(fillFrames: buffered, sampleRate: sourceSampleRate, elapsed: Double(n) / outputSampleRate)
+                if !touched && gain == 1 && resampler.exactFrames &- exactBefore == UInt64(n) {
+                    passthroughFrames.add(UInt64(n))
+                }
+            } else {
                 // 언더런: 직전 실제 출력값에서 2ms 코사인 페이드아웃 후 무음, 다시 채워지면 페이드인.
                 phase = .priming
                 fadeOutPosition = 0
                 underruns.add(1)
                 writeFadeOutTail(into: output, frames: n, gain: gain)
-                return
-            }
-            var touched = false
-            if fadeInPosition < fadeFrames {
-                touched = true
-                var f = 0
-                while f < n && fadeInPosition < fadeFrames {
-                    let fade = fadeTable[fadeInPosition]
-                    var c = 0
-                    while c < channels { output[f * channels + c] *= fade; c += 1 }
-                    fadeInPosition += 1
-                    f += 1
-                }
-            }
-            if gain != 1 { // 1.0이면 곱셈 자체를 건너뜁니다.
-                var i = 0
-                while i < n * channels { output[i] *= gain; i += 1 }
-            }
-            lastFrame.update(from: output + (n - 1) * channels, count: channels)
-            let buffered = Double(ring.availableToRead + resampler.bufferedFrames) - resampler.position
-            controller.update(fillFrames: buffered, sampleRate: sourceSampleRate, elapsed: Double(n) / outputSampleRate)
-            if !touched && gain == 1 && resampler.exactFrames &- exactBefore == UInt64(n) {
-                passthroughFrames.add(UInt64(n))
             }
         }
+        updatePeakLevels(from: output, frames: n)
+    }
+
+    private func updatePeakLevels(from output: UnsafeMutablePointer<Float>, frames n: Int) {
+        guard n > 0, channels > 0 else { return }
+        var maxL: Float = 0
+        var maxR: Float = 0
+        let ch = channels
+        var f = 0
+        if ch == 1 {
+            while f < n {
+                let s = output[f]
+                if s.isFinite {
+                    let a = s < 0 ? -s : s
+                    if a > maxL { maxL = a }
+                }
+                f += 1
+            }
+            maxR = maxL
+        } else {
+            while f < n {
+                let base = f * ch
+                let sL = output[base]
+                if sL.isFinite {
+                    let aL = sL < 0 ? -sL : sL
+                    if aL > maxL { maxL = aL }
+                }
+                let sR = output[base + 1]
+                if sR.isFinite {
+                    let aR = sR < 0 ? -sR : sR
+                    if aR > maxR { maxR = aR }
+                }
+                f += 1
+            }
+        }
+        let prevL = peakLeft.loadFloat()
+        if maxL > prevL { peakLeft.storeFloat(maxL) }
+        let prevR = peakRight.loadFloat()
+        if maxR > prevR { peakRight.storeFloat(maxR) }
     }
 
     /// 언더런 꼬리: `lastFrame`은 이미 볼륨이 곱해진 실제 마지막 출력이라 볼륨이 바뀌어도 그 값에서 이어 내려갑니다.
@@ -222,7 +287,7 @@ public final class OutputRenderer: @unchecked Sendable {
     private let fadeTable: UnsafeMutablePointer<Float>
     private let lastFrame: UnsafeMutablePointer<Float>
     private let scratch: UnsafeMutablePointer<Float>
-    private let counters = AtomicSlotBlock(count: 7)
+    private let counters = AtomicSlotBlock(count: 9)
 
     /// - Parameters:
     ///   - expectedBlockFrames: 출력 장치 IO 버퍼 크기. 시작 기준(prime) = 목표 지연 + 이 블록 한 개 + 보간 앞보기.
@@ -295,6 +360,15 @@ public final class OutputRenderer: @unchecked Sendable {
     public var primeFrames: Int { statePointer.pointee.primeFrames }
     /// 지금까지 받은 스트림 경계 신호 수.
     public var reprimeCount: UInt32 { counters.u32(5).load() }
+
+    /// 마지막 호출 이후 누적된 좌/우 출력 피크 진폭을 읽고 0으로 초기화합니다.
+    public func consumePeakLevels() -> StereoPeakLevels {
+        let left = counters.u32(7).loadFloat()
+        counters.u32(7).storeFloat(0)
+        let right = counters.u32(8).loadFloat()
+        counters.u32(8).storeFloat(0)
+        return StereoPeakLevels(left: left, right: right)
+    }
 
     /// 생산자(수신 스레드): 지금 쓴 위치를 스트림 경계로 알립니다. 렌더러는 다음 블록에서 경계까지 버리고 다시 프라이밍합니다.
     public func markDiscontinuity() {

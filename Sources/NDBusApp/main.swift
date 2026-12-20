@@ -15,8 +15,9 @@ struct NDBusMenuBarApp: App {
         }
         model.start()
         _model = State(initialValue: model)
-        if model.shouldAutoShowSetupGuide {
-            DispatchQueue.main.async {
+        DispatchQueue.main.async {
+            MiniHUDWindowController.shared.attach(model: model)
+            if model.shouldAutoShowSetupGuide {
                 SetupWindowController.shared.show(model: model)
             }
         }

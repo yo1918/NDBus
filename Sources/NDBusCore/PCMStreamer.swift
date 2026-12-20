@@ -63,16 +63,24 @@ public final class PCMStreamSender: @unchecked Sendable {
     private let packet: UnsafeMutableRawPointer
     private let lock = NSLock()
     private var destination: sockaddr_in
+    private var _onChecksum: (@Sendable (StreamChecksum) -> Void)?
     // 0 streamID, 1 packetsSent, 2 sendErrors, 3 droppedFrames, 4 sampleRate bits, 5 maxBacklogFrames
     private let flags = AtomicSlotBlock(count: 6)
     private let worker = WorkerThread()
+
+    /// Optional callback invoked from the non-RT send thread whenever a CRC32 window completes.
+    public var onChecksum: (@Sendable (StreamChecksum) -> Void)? {
+        get { lock.withLock { _onChecksum } }
+        set { lock.withLock { _onChecksum = newValue } }
+    }
 
     /// 캡처 콜백이 쓰는 생산자 뷰.
     public var producer: SPSCRingView { ring.view }
 
     /// 캡처를 시작해야 실제 샘플레이트를 아는 경우(Process Tap)에는 `setSampleRate`로 나중에 맞춥니다.
     public init(route: AudioRoute, format: PCMFormat, host: String, port: UInt16,
-                framesPerPacket: Int = 128, maxBacklogSeconds: Double = 0.05) throws {
+                framesPerPacket: Int = 128, maxBacklogSeconds: Double = 0.05,
+                onChecksum: (@Sendable (StreamChecksum) -> Void)? = nil) throws {
         guard let address = UDPSocket.makeAddress(host: host, port: port) else {
             throw NDBusError("invalid destination \(host)")
         }
@@ -84,6 +92,7 @@ public final class PCMStreamSender: @unchecked Sendable {
         self.framesPerPacket = framesPerPacket
         self.maxBacklogSeconds = maxBacklogSeconds
         destination = address
+        _onChecksum = onChecksum
         ring = SPSCRingBuffer(capacityFrames: max(16_384, Int(maxBacklogSeconds * 192_000) * 2), channels: format.channels)
         socket = try UDPSocket(port: 0)
         packet = .allocate(byteCount: PCMPacket.maxDatagramBytes, alignment: 16)
@@ -131,6 +140,7 @@ public final class PCMStreamSender: @unchecked Sendable {
         let streamID = self.streamID
         var streamFrame: UInt64 = 0
         var nextFlags = PCMPacket.flagDiscontinuity
+        let checksumAccumulator = StreamChecksumAccumulator(route: route)
         while keepRunning() {
             let rate = Double(bitPattern: flags.u64(4).load())
             let maxBacklogFrames = Int(flags.u64(5).load())
@@ -151,9 +161,20 @@ public final class PCMStreamSender: @unchecked Sendable {
             let header = PCMPacket.Header(route: route, channels: channels, flags: nextFlags, sampleRate: rate,
                                           frameCount: frames, streamID: streamID, streamFrame: streamFrame)
             PCMPacket.writeHeader(header, to: packet)
-            let target = lock.withLock { destination }
+            let (target, checksumHandler) = lock.withLock { (destination, _onChecksum) }
             if socket.send(packet, count: header.datagramBytes, to: target) {
                 flags.u64(1).add(1)
+                if let checksumHandler,
+                   let checksum = checksumAccumulator.process(
+                       streamID: streamID,
+                       isDiscontinuity: nextFlags != 0,
+                       streamFrame: streamFrame,
+                       samples: payload,
+                       frameCount: frames,
+                       channels: channels
+                   ) {
+                    checksumHandler(checksum)
+                }
             } else {
                 flags.u64(2).add(1)
             }

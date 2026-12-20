@@ -4,10 +4,10 @@
 
 Ultra-low-latency, bit-transparent Hi-Fi audio sharing between two Macs over a **Thunderbolt Bridge** cable.
 
-NDBus lets you hear a second Mac's system audio through your main Mac's DAC or speakers — and optionally route your main Mac's microphone back into the second Mac as a native virtual microphone — with **zero external dependencies**, uncompressed **32-bit Float Linear PCM**, automatic Hi-Res sample-rate matching (up to 192 kHz), and **10 built-in UI languages**.
+NDBus lets you hear a second Mac's system audio through your main Mac's DAC or speakers — and optionally route your main Mac's microphone back into the second Mac as a native virtual microphone — with **zero external dependencies**, uncompressed **32-bit Float Linear PCM**, automatic Hi-Res sample-rate matching (up to 192 kHz), end-to-end **CRC32 bit-exact verification**, and **10 built-in UI languages**.
 
 <p align="center">
-  <img src="docs/screenshots/preview-en.png" alt="NDBus Menu Bar UI" width="460" />
+  <img src="docs/screenshots/preview-en.png" alt="NDBus Obsidian Menu Bar UI" width="460" />
 </p>
 
 ---
@@ -19,6 +19,13 @@ NDBus lets you hear a second Mac's system audio through your main Mac's DAC or s
   - At **100% volume**, samples bypass multiplication completely (**Bit-Transparent Passthrough**).
   - Supports **44.1 / 48 / 88.2 / 96 / 192 kHz** with automatic sample-rate matching to your DAC to avoid resampling.
   - Optional remote speaker muting (`Mute Remote Mac Speakers`) and remote output device selection from the Main Mac.
+- **Hi-Fi Bit-Exact Proof & Visualization**
+  - **Live Menu Bar Sample Rate**: Displays the active stream sample rate directly in the macOS menu bar (for example, `96 kHz`; toggleable in **Advanced → Show Sample Rate in Menu Bar**).
+  - **Signal Path Instrumentation Card**: Embedded obsidian glass card with concise fidelity badges (`Bit-Exact` when volume is 100%, sample rates match 1:1, ASRC drift is `< 0.5 ppm`, and zero drops occur; `Hi-Res` when volume scaling or ASRC resampling is active) and an expandable 4-stage fiber timeline (`Remote Capture → Thunderbolt Link → Signal Processing → Main Output DAC`).
+  - **Out-of-Band CRC32 Bit-Exact Verification**: Computes periodic IEEE 802.3 CRC32 window checksums off the real-time audio thread and verifies sender vs. receiver PCM frames over the TCP control channel while keeping the UDP v1 audio wire protocol unchanged.
+  - **Liquid Crystal Glass L/R Peak Meter**: Real-time `-48` to `0 dBFS` stereo meter with a floating peak-hold filament and numeric dBFS readout.
+  - **Floating DAC Mini HUD**: Non-activating dark-glass telemetry panel (`Off` / `Auto Toast` / `Pinned`) that never steals keyboard focus or interrupts full-screen apps.
+  - **Unified Obsidian Velvet Black Glass UI**: Cohesive monochrome dark-glass surfaces and crystal waveform accents matching the `NDBus` app icon.
 - **Bidirectional Microphone Sharing (Main Mac → Remote Mac Virtual Mic)**
   - Streams your Main Mac's microphone (in shared mode — other apps can still use it simultaneously) to the Remote Mac's virtual microphone.
   - Includes a zero-dependency C11 CoreAudio HAL virtual microphone driver (`NDBusMic.driver`, Universal `arm64` + `x86_64`) using a lock-free POSIX shared memory ring buffer.
@@ -31,6 +38,13 @@ NDBus lets you hear a second Mac's system audio through your main Mac's DAC or s
   - Lives quietly in the macOS menu bar with a one-click master ON/OFF switch, `Launch at Login` (`KeepAlive = false`, so quitting stays quit), and automatic state restoration.
   - Localized UI and macOS permission prompts in **10 languages**: English, 한국어, 日本語, 简体中文, 繁體中文, Español, Deutsch, Français, Português (Brasil), and Русский.
 
+<p align="center">
+  <img src="docs/screenshots/signal-path-en.png" alt="NDBus Expanded 4-Stage Signal Path and CRC32 Verification" width="430" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/hud-en.png" alt="NDBus Floating Dark-Glass DAC Mini HUD" width="380" />
+</p>
+
 ---
 
 ## How It Works
@@ -40,8 +54,8 @@ NDBus lets you hear a second Mac's system audio through your main Mac's DAC or s
 │          Main Mac (Controller)      │◄═══ UDP 47811: 32-bit Float PCM Audio ══════│          Remote Mac (Agent)         │
 │                                     │                                             │                                     │
 │  • Plays audio to DAC / Speakers    │═══ UDP 47812: 32-bit Float Mic PCM ════════►│  • CoreAudio Process Tap capture    │
-│  • Captures local Microphone        │                                             │  • NDBusMic.driver (HAL)     │
-│  • Controls settings & sample rate  │◄══ TCP 47810: JSON Control & Heartbeat ════►│    or BlackHole 2ch fallback        │
+│  • Captures local Microphone        │                                             │  • NDBusMic.driver (HAL)            │
+│  • Verifies CRC32 & Signal Path     │◄══ TCP 47810: JSON Control & CRC32 Proof ══►│    or BlackHole 2ch fallback        │
 └─────────────────────────────────────┘     UDP 47813 + Bonjour: Peer Discovery     └─────────────────────────────────────┘
 ```
 

@@ -65,6 +65,85 @@ final class RealtimeSafetyTests: XCTestCase {
         XCTAssertGreaterThan(renderer.renderedFrames, 1_500_000)
         XCTAssertGreaterThan(state.pointee.resampler.interpolatedFrames, 1_000_000, "sinc 보간 경로를 실제로 탐")
         XCTAssertGreaterThan(renderer.underrunCount, 0, "언더런 경로도 실행됨")
+        // 피크 측정은 .running / 언더런 페이드아웃 구간 모두에서 0 할당으로 동작하며, 소비 시 양수 피크를 반환하고 0으로 리셋됩니다.
+        let peak = renderer.consumePeakLevels()
+        XCTAssertGreaterThan(peak.left, 0)
+        XCTAssertGreaterThan(peak.right, 0)
+        XCTAssertEqual(renderer.consumePeakLevels(), .zero)
+    }
+
+    func testOutputPeakLevelsTrackExactLRAmplitudeDBFSAndReset() {
+        let renderer = OutputRenderer(sourceFormat: PCMFormat(sampleRate: 48_000, channels: 2), outputSampleRate: 48_000,
+                                      preset: .lowLatency, expectedBlockFrames: 128)
+        let prime = renderer.primeFrames
+        let totalFrames = prime + 1_024
+        var input = [Float](repeating: 0, count: totalFrames * 2)
+        // 프라이밍 및 2ms 페이드인(96프레임) 이후 구간에 정확한 L/R 진폭을 심습니다.
+        let steadyStart = 256
+        for f in steadyStart..<totalFrames {
+            input[2 * f] = (f % 2 == 0) ? 0.5 : -0.5       // L peak = 0.5 (-6.0206 dBFS)
+            input[2 * f + 1] = (f % 2 == 0) ? -0.25 : 0.1  // R peak = 0.25 (-12.0412 dBFS)
+        }
+        // NaN / Inf 샘플이 섞여도 피크가 오염되지 않는지 확인합니다.
+        input[2 * (steadyStart + 10)] = .nan
+        input[2 * (steadyStart + 11) + 1] = .infinity
+        input.withUnsafeBufferPointer { _ = renderer.producer.write($0.baseAddress!, frames: totalFrames) }
+
+        var out = [Float](repeating: 0, count: 512 * 2)
+        out.withUnsafeMutableBufferPointer { ptr in
+            // 1블록: priming → running 전환(무음 출력)
+            renderer.render(into: ptr.baseAddress!, frames: 128)
+            XCTAssertEqual(renderer.consumePeakLevels(), .zero)
+            // 2블록: fade-in 통과
+            renderer.render(into: ptr.baseAddress!, frames: 256)
+            _ = renderer.consumePeakLevels()
+            // 3블록: 정상 구간(L=0.5, R=0.25, NaN/Inf 포함)
+            renderer.render(into: ptr.baseAddress!, frames: 512)
+        }
+
+        let levels = renderer.consumePeakLevels()
+        XCTAssertEqual(levels.left, 0.5, accuracy: 1e-6)
+        XCTAssertEqual(levels.right, 0.25, accuracy: 1e-6)
+        XCTAssertEqual(levels.leftDBFS, 20 * log10f(0.5), accuracy: 1e-4)
+        XCTAssertEqual(levels.rightDBFS, 20 * log10f(0.25), accuracy: 1e-4)
+        // 재호출 시 0으로 초기화됨
+        XCTAssertEqual(renderer.consumePeakLevels(), .zero)
+
+        // 언더런 후 무음 구간에서는 피크가 0으로 수렴합니다.
+        out.withUnsafeMutableBufferPointer { ptr in
+            for _ in 0..<20 { renderer.render(into: ptr.baseAddress!, frames: 512) }
+        }
+        _ = renderer.consumePeakLevels() // 페이드아웃 꼬리 소진
+        out.withUnsafeMutableBufferPointer { ptr in
+            renderer.render(into: ptr.baseAddress!, frames: 512)
+        }
+        XCTAssertEqual(renderer.consumePeakLevels(), .zero)
+
+        // 모노 출력은 좌/우 동일 값으로 미러링
+        let monoRenderer = OutputRenderer(sourceFormat: PCMFormat(sampleRate: 48_000, channels: 1), outputSampleRate: 48_000,
+                                          preset: .lowLatency, expectedBlockFrames: 128)
+        let monoCount = monoRenderer.primeFrames + 512
+        let monoIn = [Float](repeating: -0.75, count: monoCount)
+        monoIn.withUnsafeBufferPointer { _ = monoRenderer.producer.write($0.baseAddress!, frames: monoCount) }
+        var monoOut = [Float](repeating: 0, count: 512)
+        monoOut.withUnsafeMutableBufferPointer { ptr in
+            monoRenderer.render(into: ptr.baseAddress!, frames: 128)
+            monoRenderer.render(into: ptr.baseAddress!, frames: 256)
+            _ = monoRenderer.consumePeakLevels()
+            monoRenderer.render(into: ptr.baseAddress!, frames: 256)
+        }
+        let monoLevels = monoRenderer.consumePeakLevels()
+        XCTAssertEqual(monoLevels.left, 0.75, accuracy: 1e-6)
+        XCTAssertEqual(monoLevels.right, 0.75, accuracy: 1e-6)
+
+        // dBFS 경계값 검증
+        XCTAssertEqual(StereoPeakLevels.linearToDBFS(0), -60)
+        XCTAssertEqual(StereoPeakLevels.linearToDBFS(-0.5), -60)
+        XCTAssertEqual(StereoPeakLevels.linearToDBFS(.nan), -60)
+        XCTAssertEqual(StereoPeakLevels.linearToDBFS(.infinity), -60)
+        XCTAssertEqual(StereoPeakLevels.linearToDBFS(1.0), 0, accuracy: 1e-5)
+        XCTAssertEqual(StereoPeakLevels.linearToDBFS(2.0), 0, accuracy: 1e-5)
+        XCTAssertEqual(StereoPeakLevels.linearToDBFS(1e-6), -60, accuracy: 1e-5)
     }
 
     func testCaptureWritePathPerformsZeroAllocations() {

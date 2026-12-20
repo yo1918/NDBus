@@ -381,6 +381,67 @@ final class EngineLoopbackIntegrationTests: XCTestCase {
 
     // MARK: 도구
 
+    /// 엔드투엔드 CRC32 비트 일치 검증, Signal Path 등급 전환(bitExact → processed), L/R 출력 피크 미터 검증.
+    func testLoopbackSignalPathCRCVerificationVolumeGradeAndPeakLevels() async throws {
+        let ports = randomPorts()
+        let rate = Shared(96_000.0)
+        let miniStore = temporaryStore(), studioStore = temporaryStore()
+        defer { remove(miniStore, studioStore) }
+        let mini = try makeEngine(.agent, ports: ports, store: miniStore, sink: NullVirtualMicSink(),
+                                  miniRate: rate, dacRate: rate, probe: EngineProbe())
+        let studio = try makeEngine(.controller, ports: ports, store: studioStore, sink: NullVirtualMicSink(),
+                                    miniRate: rate, dacRate: rate, probe: EngineProbe(), sampleRateSync: true)
+        mini.start()
+        studio.start()
+        defer { studio.stop(); mini.stop() }
+
+        try await waitOnMain("connected") { studio.isPeerValidated && mini.isPeerValidated ? true : nil }
+        XCTAssertEqual(studio.currentSignalPath(passthroughActive: false).grade, .idle)
+
+        // 설정 옵션 반영 확인
+        studio.setShowSampleRateInMenuBar(false)
+        studio.setHUDMode(.pinned)
+        XCTAssertFalse(studioStore.load().showSampleRateInMenuBar)
+        XCTAssertEqual(studioStore.load().hudMode, .pinned)
+
+        studio.setMasterEnabled(true)
+        try await waitOnMain("verified CRC32 and passthrough", timeout: 5) {
+            let stats = studio.statistics
+            return (stats.verifiedChecksumWindows > 0 && stats.passthroughFrames > 4_096 && studio.activeRoutes.contains(.remoteOutputToLocal))
+                ? true : nil
+        }
+
+        let bitExactPath = studio.currentSignalPath(passthroughActive: true)
+        XCTAssertGreaterThan(studio.statistics.verifiedChecksumWindows, 0)
+        XCTAssertEqual(studio.statistics.mismatchedChecksumWindows, 0)
+        XCTAssertNotNil(studio.statistics.lastVerifiedCRC32)
+        XCTAssertTrue(bitExactPath.peerSupportsChecksum)
+        XCTAssertTrue(bitExactPath.isCRCVerified)
+        XCTAssertTrue(bitExactPath.isSampleRateMatched)
+        XCTAssertTrue(bitExactPath.isVolumeBypassed)
+        XCTAssertEqual(bitExactPath.grade, .bitExact)
+        XCTAssertEqual(bitExactPath.sourceSampleRate, 96_000)
+        XCTAssertEqual(bitExactPath.outputSampleRate, 96_000)
+        XCTAssertEqual(bitExactPath.outputDeviceName, "usb-dac")
+        XCTAssertEqual(bitExactPath.bitrateMbps ?? 0, 6.144, accuracy: 1e-4)
+
+        // 렌더링 중인 신호에서 비제로 좌/우 피크가 잡히는지 확인
+        let peaks = try await waitOnMain("non-zero output peaks", timeout: 2) { () -> StereoPeakLevels? in
+            let levels = studio.consumeOutputPeakLevels()
+            return (levels.left > 0 && levels.right > 0) ? levels : nil
+        }
+        XCTAssertGreaterThan(peaks.left, 0)
+        XCTAssertGreaterThan(peaks.right, 0)
+
+        // 볼륨을 0.8로 내리면 즉시 .processed 등급으로 전환됨
+        studio.setVolume(0.8)
+        let processedPath = studio.currentSignalPath(passthroughActive: false)
+        XCTAssertFalse(processedPath.isVolumeBypassed)
+        XCTAssertEqual(processedPath.volume, 0.8, accuracy: 1e-5)
+        XCTAssertEqual(processedPath.grade, .processed)
+        XCTAssertTrue(processedPath.isCRCVerified, "볼륨 변경은 UDP 전송 무결성(CRC32)에는 영향을 주지 않음")
+    }
+
     private func randomPorts() -> NDBusEngineDependencies.Ports {
         let base = UInt16.random(in: 30_000...45_000) // macOS 임시 포트(49152~)와 겹치지 않게
         return .init(control: base, pcmRemoteOutputToLocal: base + 1, pcmLocalMicToRemote: base + 2, discovery: base + 3)
