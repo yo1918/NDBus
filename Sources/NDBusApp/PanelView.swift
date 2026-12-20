@@ -1,5 +1,125 @@
+import AppKit
 import SwiftUI
 import NDBusCore
+
+// MARK: - Popover Adaptive Scroll Layout
+
+/// Pure, testable geometry calculator keeping the menu bar popover within the active display's visible height.
+enum PanelScrollLayout {
+    static func maxPanelHeight(screenVisibleHeight: CGFloat) -> CGFloat {
+        max(440, floor(min(screenVisibleHeight - 56, screenVisibleHeight * 0.90)))
+    }
+
+    static func maxBodyHeight(maxPanelHeight: CGFloat, headerHeight: CGFloat, footerHeight: CGFloat) -> CGFloat {
+        max(220, floor(maxPanelHeight - headerHeight - footerHeight))
+    }
+
+    static func resolvedBodyHeight(contentHeight: CGFloat, maxBodyHeight: CGFloat) -> (height: CGFloat, isOverflowing: Bool) {
+        if contentHeight <= maxBodyHeight {
+            return (contentHeight, false)
+        }
+        return (maxBodyHeight, true)
+    }
+}
+
+private struct PanelHeaderHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 56
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+private struct PanelFooterHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 76
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+private struct PanelBodyHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+/// Observes the visible height of the display hosting the popover window (updating on multi-monitor moves/resizes).
+@MainActor
+private struct WindowScreenObserver: NSViewRepresentable {
+    let onScreenHeightChange: (CGFloat) -> Void
+
+    final class ObservingView: NSView {
+        var onScreenHeightChange: ((CGFloat) -> Void)?
+        private nonisolated(unsafe) var windowScreenObserver: (any NSObjectProtocol)?
+        private nonisolated(unsafe) var appScreenParamsObserver: (any NSObjectProtocol)?
+
+        deinit {
+            if let windowScreenObserver { NotificationCenter.default.removeObserver(windowScreenObserver) }
+            if let appScreenParamsObserver { NotificationCenter.default.removeObserver(appScreenParamsObserver) }
+        }
+
+        func teardown() {
+            onScreenHeightChange = nil
+            if let windowScreenObserver {
+                NotificationCenter.default.removeObserver(windowScreenObserver)
+                self.windowScreenObserver = nil
+            }
+            if let appScreenParamsObserver {
+                NotificationCenter.default.removeObserver(appScreenParamsObserver)
+                self.appScreenParamsObserver = nil
+            }
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let windowScreenObserver {
+                NotificationCenter.default.removeObserver(windowScreenObserver)
+                self.windowScreenObserver = nil
+            }
+            if let window {
+                windowScreenObserver = NotificationCenter.default.addObserver(
+                    forName: NSWindow.didChangeScreenNotification,
+                    object: window,
+                    queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.reportCurrentHeight() }
+                }
+            }
+            if appScreenParamsObserver == nil {
+                appScreenParamsObserver = NotificationCenter.default.addObserver(
+                    forName: NSApplication.didChangeScreenParametersNotification,
+                    object: nil,
+                    queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.reportCurrentHeight() }
+                }
+            }
+            reportCurrentHeight()
+        }
+
+        func reportCurrentHeight() {
+            let height = window?.screen?.visibleFrame.height
+                ?? NSScreen.main?.visibleFrame.height
+                ?? 900
+            onScreenHeightChange?(height)
+        }
+    }
+
+    func makeNSView(context: Context) -> ObservingView {
+        let view = ObservingView()
+        view.onScreenHeightChange = onScreenHeightChange
+        return view
+    }
+
+    func updateNSView(_ nsView: ObservingView, context: Context) {
+        nsView.onScreenHeightChange = onScreenHeightChange
+        nsView.reportCurrentHeight()
+    }
+
+    static func dismantleNSView(_ nsView: ObservingView, coordinator: ()) {
+        nsView.teardown()
+    }
+}
 
 /// Menu bar label: waveform icon + localized status text or live sample rate.
 struct MenuBarLabel: View {
@@ -17,13 +137,29 @@ struct MenuBarLabel: View {
 /// Full Obsidian Velvet Black Glass menu bar popover for both Main Mac (controller) and Remote Mac (agent) roles.
 struct PanelView: View {
     let model: AppModel
+    private let scrollable: Bool
+    private let maxPanelHeightOverride: CGFloat?
+
     @State private var advancedOpen: Bool
     @State private var optionsOpen: Bool
     @State private var signalPathExpanded: Bool
     @State private var manualHostDraft: String = ""
+    @State private var screenVisibleHeight: CGFloat = NSScreen.main?.visibleFrame.height ?? 900
+    @State private var headerHeight: CGFloat = 56
+    @State private var footerHeight: CGFloat = 76
+    @State private var bodyContentHeight: CGFloat = 0
 
-    init(model: AppModel, advancedOpen: Bool = false, optionsOpen: Bool = false, signalPathExpanded: Bool = false) {
+    init(
+        model: AppModel,
+        advancedOpen: Bool = false,
+        optionsOpen: Bool = false,
+        signalPathExpanded: Bool = false,
+        scrollable: Bool = true,
+        maxPanelHeightOverride: CGFloat? = nil
+    ) {
         self.model = model
+        self.scrollable = scrollable
+        self.maxPanelHeightOverride = maxPanelHeightOverride
         _advancedOpen = State(initialValue: advancedOpen)
         _optionsOpen = State(initialValue: optionsOpen)
         _signalPathExpanded = State(initialValue: signalPathExpanded)
@@ -31,35 +167,119 @@ struct PanelView: View {
 
     var body: some View {
         let s = model.snapshot
-        VStack(alignment: .leading, spacing: 12) {
+        let maxPanelHeight = maxPanelHeightOverride ?? PanelScrollLayout.maxPanelHeight(screenVisibleHeight: screenVisibleHeight)
+        let maxBodyHeight = PanelScrollLayout.maxBodyHeight(
+            maxPanelHeight: maxPanelHeight,
+            headerHeight: headerHeight,
+            footerHeight: footerHeight
+        )
+        let resolved = PanelScrollLayout.resolvedBodyHeight(
+            contentHeight: bodyContentHeight,
+            maxBodyHeight: maxBodyHeight
+        )
+        let isOverflowing = scrollable && bodyContentHeight > 0 && resolved.isOverflowing
+
+        VStack(alignment: .leading, spacing: 0) {
+            // Fixed Header
             header(s)
-            if let conflictPeer = s.conflictingPeerName, !s.connected {
-                roleConflictBanner(s, peerName: conflictPeer)
-            } else if s.masterEnabled && !s.connected && s.bridgeSummary == nil {
-                bridgeMissingBanner(s)
-            }
-            if s.role == .controller {
-                SignalPathCardView(
-                    signalPath: s.signalPath,
-                    peakMeter: s.peakMeter,
-                    peerName: s.peerName,
-                    hudMode: s.hudMode,
-                    l10n: s.l10n,
-                    isExpanded: $signalPathExpanded,
-                    onTogglePinnedHUD: model.togglePinnedHUD
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 12)
+                .background(
+                    GeometryReader { geo in
+                        Color.clear.preference(key: PanelHeaderHeightKey.self, value: geo.size.height)
+                    }
                 )
-                listenCard(s)
-                micCard(s)
-            } else {
-                agentCard(s)
-                summary
+
+            if isOverflowing {
+                Rectangle()
+                    .fill(Color.white.opacity(0.08))
+                    .frame(height: 1)
             }
-            advanced(s)
-            footer(s)
+
+            // Adaptive Scrollable (or Full-Height) Body
+            if scrollable {
+                ScrollViewReader { scrollProxy in
+                    ScrollView(.vertical, showsIndicators: isOverflowing) {
+                        bodyContent(s)
+                            .padding(.horizontal, 16)
+                            .padding(.top, isOverflowing ? 8 : 0)
+                            .padding(.bottom, isOverflowing ? 10 : 0)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .background(
+                                GeometryReader { geo in
+                                    Color.clear.preference(key: PanelBodyHeightKey.self, value: geo.size.height)
+                                }
+                            )
+                    }
+                    .frame(height: bodyContentHeight > 0 ? resolved.height : nil)
+                    .frame(maxHeight: maxBodyHeight)
+                    .onChange(of: advancedOpen) { _, isOpen in
+                        guard isOpen else { return }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+                            withAnimation(.easeInOut(duration: 0.22)) {
+                                scrollProxy.scrollTo("advanced-section", anchor: .bottom)
+                            }
+                        }
+                    }
+                    .onChange(of: optionsOpen) { _, isOpen in
+                        guard isOpen else { return }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+                            withAnimation(.easeInOut(duration: 0.22)) {
+                                scrollProxy.scrollTo("listen-options-section", anchor: .bottom)
+                            }
+                        }
+                    }
+                }
+            } else {
+                bodyContent(s)
+                    .padding(.horizontal, 16)
+            }
+
+            if isOverflowing {
+                Rectangle()
+                    .fill(Color.white.opacity(0.08))
+                    .frame(height: 1)
+            }
+
+            // Fixed Footer
+            footer(s, showTopDivider: !isOverflowing)
+                .padding(.horizontal, 16)
+                .padding(.top, isOverflowing ? 8 : 12)
+                .padding(.bottom, 16)
+                .background(
+                    GeometryReader { geo in
+                        Color.clear.preference(key: PanelFooterHeightKey.self, value: geo.size.height)
+                    }
+                )
         }
-        .padding(16)
         .frame(width: 392)
         .background(ObsidianShellBackground(cornerRadius: 16))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background {
+            if scrollable && maxPanelHeightOverride == nil {
+                WindowScreenObserver { newHeight in
+                    if newHeight > 0, abs(newHeight - screenVisibleHeight) > 0.5 {
+                        screenVisibleHeight = newHeight
+                    }
+                }
+            }
+        }
+        .onPreferenceChange(PanelHeaderHeightKey.self) { newValue in
+            if newValue > 0, abs(newValue - headerHeight) > 0.5 {
+                headerHeight = newValue
+            }
+        }
+        .onPreferenceChange(PanelFooterHeightKey.self) { newValue in
+            if newValue > 0, abs(newValue - footerHeight) > 0.5 {
+                footerHeight = newValue
+            }
+        }
+        .onPreferenceChange(PanelBodyHeightKey.self) { newValue in
+            if newValue > 0, abs(newValue - bodyContentHeight) > 0.5 {
+                bodyContentHeight = newValue
+            }
+        }
         .preferredColorScheme(.dark)
         .onAppear {
             manualHostDraft = s.manualPeerHost ?? ""
@@ -77,6 +297,36 @@ struct PanelView: View {
             }
         }
         .onChange(of: s.connected) { model.refresh() }
+    }
+
+    @ViewBuilder
+    private func bodyContent(_ s: PanelSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let conflictPeer = s.conflictingPeerName, !s.connected {
+                roleConflictBanner(s, peerName: conflictPeer)
+            } else if s.masterEnabled && !s.connected && s.bridgeSummary == nil {
+                bridgeMissingBanner(s)
+            }
+            if s.role == .controller {
+                SignalPathCardView(
+                    signalPath: s.signalPath,
+                    peakMeter: s.peakMeter,
+                    peerName: s.peerName,
+                    hudMode: s.hudMode,
+                    l10n: s.l10n,
+                    isExpanded: $signalPathExpanded,
+                    onTogglePinnedHUD: model.togglePinnedHUD
+                )
+                .id("signal-path-section")
+                listenCard(s)
+                micCard(s)
+            } else {
+                agentCard(s)
+                summary
+            }
+            advanced(s)
+                .id("advanced-section")
+        }
     }
 
     // MARK: Header
@@ -215,6 +465,7 @@ struct PanelView: View {
                 }
                 .padding(.top, 6)
             }
+            .id("listen-options-section")
         }
     }
 
@@ -393,7 +644,7 @@ struct PanelView: View {
         .background(ObsidianCardSurface(cornerRadius: 13))
     }
 
-    private func footer(_ s: PanelSnapshot) -> some View {
+    private func footer(_ s: PanelSnapshot, showTopDivider: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             if let error = s.lastError {
                 Text(error)
@@ -402,7 +653,9 @@ struct PanelView: View {
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ObsidianDivider()
+            if showTopDivider {
+                ObsidianDivider()
+            }
             Button {
                 model.quit()
             } label: {

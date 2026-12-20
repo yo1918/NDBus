@@ -97,6 +97,52 @@ final class AppLogicTests: XCTestCase {
         XCTAssertEqual(Wording.hudModeName(.pinned, l10n: ko), "항상 표시")
     }
 
+    func testPanelScrollLayoutClampsOverflowAndKeepsNaturalHeightWhenFitting() {
+        let header: CGFloat = 56
+        let footer: CGFloat = 76
+        let collapsedBody: CGFloat = 698 - header - footer  // 566pt
+        let expandedAdvancedBody: CGFloat = 1040 - header - footer // 908pt
+        let ultraExpandedBody: CGFloat = 1350 - header - footer    // 1218pt
+
+        // 1. Collapsed panel (~698pt) fits naturally without scrolling on 850 / 1080 / 1440pt screens
+        for screenHeight: CGFloat in [850, 1080, 1440] {
+            let maxPanel = PanelScrollLayout.maxPanelHeight(screenVisibleHeight: screenHeight)
+            let maxBody = PanelScrollLayout.maxBodyHeight(maxPanelHeight: maxPanel, headerHeight: header, footerHeight: footer)
+            let resolved = PanelScrollLayout.resolvedBodyHeight(contentHeight: collapsedBody, maxBodyHeight: maxBody)
+            XCTAssertFalse(resolved.isOverflowing, "collapsed panel should fit on \(screenHeight)pt screen")
+            XCTAssertEqual(resolved.height, collapsedBody)
+            XCTAssertGreaterThanOrEqual(maxBody, 220)
+        }
+
+        // 2. Expanded Advanced (~1040pt) overflows safely on 850 / 900 / 1000pt laptop screens
+        for screenHeight: CGFloat in [850, 900, 1000] {
+            let maxPanel = PanelScrollLayout.maxPanelHeight(screenVisibleHeight: screenHeight)
+            let maxBody = PanelScrollLayout.maxBodyHeight(maxPanelHeight: maxPanel, headerHeight: header, footerHeight: footer)
+            let resolved = PanelScrollLayout.resolvedBodyHeight(contentHeight: expandedAdvancedBody, maxBodyHeight: maxBody)
+            XCTAssertTrue(resolved.isOverflowing, "expanded advanced should scroll on \(screenHeight)pt screen")
+            XCTAssertEqual(resolved.height, maxBody)
+            XCTAssertLessThanOrEqual(resolved.height + header + footer, maxPanel)
+            XCTAssertGreaterThanOrEqual(maxBody, 220)
+        }
+
+        // 3. Large 1440pt display: 1040pt fits without scrolling, 1350pt clamps and scrolls
+        let largeMaxPanel = PanelScrollLayout.maxPanelHeight(screenVisibleHeight: 1440)
+        let largeMaxBody = PanelScrollLayout.maxBodyHeight(maxPanelHeight: largeMaxPanel, headerHeight: header, footerHeight: footer)
+        let largeExpanded = PanelScrollLayout.resolvedBodyHeight(contentHeight: expandedAdvancedBody, maxBodyHeight: largeMaxBody)
+        XCTAssertFalse(largeExpanded.isOverflowing)
+        XCTAssertEqual(largeExpanded.height, expandedAdvancedBody)
+
+        let largeUltra = PanelScrollLayout.resolvedBodyHeight(contentHeight: ultraExpandedBody, maxBodyHeight: largeMaxBody)
+        XCTAssertTrue(largeUltra.isOverflowing)
+        XCTAssertEqual(largeUltra.height, largeMaxBody)
+
+        // 4. Tiny screen guard floors
+        let tinyMaxPanel = PanelScrollLayout.maxPanelHeight(screenVisibleHeight: 300)
+        XCTAssertEqual(tinyMaxPanel, 440)
+        let tinyMaxBody = PanelScrollLayout.maxBodyHeight(maxPanelHeight: 300, headerHeight: 120, footerHeight: 120)
+        XCTAssertEqual(tinyMaxBody, 220)
+    }
+
     func testConnectionWording() {
         XCTAssertEqual(Wording.connection(role: .controller, masterEnabled: true, connected: true, rtt: 0.6, peerName: "Mac mini", l10n: en),
                        "Connected to Mac mini · 0.6 ms")

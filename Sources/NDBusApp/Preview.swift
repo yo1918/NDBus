@@ -6,6 +6,7 @@ import NDBusCore
 enum PreviewScene: String, CaseIterable {
     case controllerOn = "controller-on"
     case controllerOffSettings = "controller-off-settings"
+    case controllerAdvancedScroll = "controller-advanced-scroll"
     case agent = "agent"
     case controllerOnDark = "controller-on-dark"
     case signalPath = "signal-path"
@@ -18,6 +19,7 @@ enum PreviewScene: String, CaseIterable {
         switch cliName {
         case "controller-on", "studio-on": self = .controllerOn
         case "controller-off-settings", "studio-off-settings": self = .controllerOffSettings
+        case "controller-advanced-scroll": self = .controllerAdvancedScroll
         case "agent", "mini": self = .agent
         case "controller-on-dark", "studio-on-dark": self = .controllerOnDark
         case "signal-path": self = .signalPath
@@ -119,7 +121,7 @@ enum PreviewScene: String, CaseIterable {
         s.virtualMicStreaming = true
 
         switch self {
-        case .controllerOn, .controllerOnDark:
+        case .controllerOn, .controllerOnDark, .controllerAdvancedScroll:
             s.role = .controller
             s.peerName = "Mac mini"
             s.rtt = 0.4
@@ -200,9 +202,11 @@ enum PreviewScene: String, CaseIterable {
 
     var dark: Bool { true }
 
-    var advancedOpen: Bool { self == .controllerOffSettings }
+    var advancedOpen: Bool { self == .controllerOffSettings || self == .controllerAdvancedScroll }
     var signalPathExpanded: Bool { self == .signalPath }
     var isHUDOnly: Bool { self == .hudBitExact || self == .hudProcessed }
+    var scrollableInPreview: Bool { self == .controllerAdvancedScroll }
+    var maxPanelHeightOverride: CGFloat? { self == .controllerAdvancedScroll ? 760 : nil }
 }
 
 private struct PreviewCanvas: View {
@@ -234,7 +238,9 @@ private struct PreviewCanvas: View {
                     model: model,
                     advancedOpen: scene.advancedOpen,
                     optionsOpen: scene == .controllerOn,
-                    signalPathExpanded: scene.signalPathExpanded
+                    signalPathExpanded: scene.signalPathExpanded,
+                    scrollable: scene.scrollableInPreview,
+                    maxPanelHeightOverride: scene.maxPanelHeightOverride
                 )
                 .shadow(color: .black.opacity(0.68), radius: 26, y: 12)
                 .padding(.trailing, 46).padding(.top, 10)
