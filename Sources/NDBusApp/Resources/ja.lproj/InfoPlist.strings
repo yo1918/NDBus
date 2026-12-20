@@ -1,0 +1,3 @@
+"NSAudioCaptureUsageDescription" = "リモートMacのシステム音声を非圧縮PCMでメインMacへ送信するため、システムオーディオ録音権限が必要です。";
+"NSMicrophoneUsageDescription" = "メインMacのマイク音声をリモートMacの仮想マイクへ送信するため、マイク権限が必要です。";
+"NSLocalNetworkUsageDescription" = "Thunderboltブリッジ経由で接続されたもう一方のMacを検出し、音声を送受信するためローカルネットワーク権限が必要です。";

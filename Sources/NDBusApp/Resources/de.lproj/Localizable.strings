@@ -1,0 +1,124 @@
+/* Menüleiste */
+"menubar.on" = "ON";
+"menubar.off" = "OFF";
+"menubar.waiting" = "Warten";
+
+/* Kopfzeile & Rollen */
+"header.agent_title" = "Remote-Mac-Agent";
+"header.master_toggle_label" = "Hauptschalter ON/OFF";
+"role.auto" = "Automatisch";
+"role.controller" = "Haupt-Mac";
+"role.agent" = "Remote-Mac";
+
+/* Verbindungsstatus */
+"status.paused" = "Pausiert (OFF)";
+"status.searching_peer" = "Suche nach %@...";
+"status.waiting_peer" = "Warte auf %@...";
+"status.connected" = "Verbunden mit %@";
+"status.connected_rtt" = "Verbunden mit %@ · %.1f ms";
+
+/* Rollenkonflikt */
+"conflict.message" = "%@ ist ebenfalls als %@ eingestellt. Schalte einen Mac auf %@ um, um zu verbinden.";
+"conflict.switch_button" = "Zu %@ wechseln";
+
+/* Haupt-Mac-Karten */
+"card.listen_title" = "Audio von %@ hören";
+"card.listen_title_generic" = "Remote-Mac-Audio hören";
+"card.original_sound_badge" = "Bit-transparent";
+"card.original_sound_button" = "100% Original";
+"card.output_device" = "Ausgabegerät";
+"card.options" = "Optionen";
+"card.mute_remote_speaker" = "Remote-Mac-Lautsprecher stummschalten";
+"card.remote_capture_device" = "Remote-Aufnahmegerät";
+"card.no_devices" = "Keine Geräte gefunden";
+"card.select_after_connect" = "Nach Verbindung wählbar";
+"card.system_default_device" = "Systemstandard";
+"card.disconnected_device" = "Getrenntes Gerät";
+"card.mic_title" = "Mein Mikrofon → %@";
+"card.mic_title_generic" = "Mein Mikrofon → Remote-Mac";
+"card.input_device" = "Mikrofon";
+"card.voice_processing" = "Rausch- & Echounterdrückung (Voice Processing)";
+
+/* Remote-Mac-Agentenkarte */
+"agent.peer_row" = "Haupt-Mac";
+"agent.connected" = "Verbunden";
+"agent.waiting" = "Wartet";
+"agent.virtual_mic_row" = "Virtuelles Mikrofon";
+"agent.controlled_remotely" = "Die Steuerung erfolgt über den Haupt-Mac.";
+
+/* Virtuelles Mikrofon */
+"vmic.ndbus_ready" = "NDBus Mic bereit";
+"vmic.ndbus_streaming" = "NDBus Mic bereit · Empfängt";
+"vmic.blackhole_ready" = "BlackHole 2ch bereit";
+"vmic.blackhole_streaming" = "BlackHole 2ch bereit · Empfängt";
+"vmic.missing" = "Virtuelles Mikrofon nicht installiert";
+"vmic.checking" = "Virtuelles Mikrofon wird geprüft";
+"vmic.guide" = "Kein virtuelles Mikrofon auf dem Remote-Mac gefunden. Führe Install.command erneut aus oder installiere BlackHole 2ch.";
+
+/* Stream-Zusammenfassung */
+"quality.paused" = "Pausiert. Zum Fortsetzen einschalten.";
+"quality.waiting_audio" = "RTT %.1f ms · Warte auf Audio";
+"quality.waiting_connection" = "Warte auf Verbindung";
+"quality.uncompressed" = "32-Bit-Float-PCM";
+"quality.passthrough" = "Bit-transparent";
+"quality.rtt" = "RTT %.1f ms";
+"quality.underruns" = "Underruns %llu";
+"quality.mic_format" = "Mikro %@ %dch";
+
+/* Puffer-Voreinstellungen */
+"buffer.low_latency" = "Sehr geringe Latenz (~4 ms)";
+"buffer.hifi_stable" = "Hi-Fi Stabil (~8 ms)";
+
+/* Erweiterte Einstellungen */
+"advanced.title" = "Erweitert";
+"advanced.buffer" = "Hi-Fi-Puffer";
+"advanced.sample_rate_sync" = "Abtastrate automatisch angleichen";
+"advanced.sync_now" = "Jetzt synchronisieren";
+"advanced.role" = "Rolle";
+"advanced.language" = "Sprache";
+"advanced.language_system" = "Systemsprache";
+"advanced.bridge_label" = "Bridge";
+"advanced.bridge_none" = "Keine Thunderbolt-Bridge erkannt";
+"advanced.manual_ip" = "Peer-IP";
+"advanced.manual_ip_placeholder" = "Automatisch (Thunderbolt-Bridge)";
+"advanced.manual_ip_apply" = "Anwenden";
+"advanced.launch_at_login" = "Bei Anmeldung starten";
+"advanced.reconnect" = "Jetzt neu verbinden";
+
+/* Fußzeile & Fehler */
+"footer.quit" = "NDBus beenden";
+"error.config_save_failed" = "Einstellungen konnten nicht gespeichert werden. Änderungen gelten nur für diese Sitzung.";
+"error.launchd_deferred" = "Konnte nicht sofort bei launchd registriert werden. Gilt ab der nächsten Anmeldung.";
+"error.launch_at_login_failed" = "Autostart konnte nicht geändert werden: %@";
+
+/* Einrichtungsassistent */
+"setup.window_title" = "NDBus Einrichtungsassistent";
+"setup.subtitle" = "Führe diese Schritte auf jedem Mac aus, um Hi-Fi-Audio zu teilen.";
+"setup.open_button" = "Einrichtung";
+"setup.step1_title" = "1. Rolle dieses Macs wählen";
+"setup.role_controller_desc" = "Remote-Mac-Audio über deinen DAC/Lautsprecher hören und Mikrofon senden.";
+"setup.role_agent_desc" = "Systemaudio senden und Mikrofoneingang per virtuellem Mikrofon empfangen.";
+"setup.step2_title" = "2. Thunderbolt-Kabel verbinden";
+"setup.bridge_ready" = "Thunderbolt-Bridge erkannt (%@)";
+"setup.bridge_waiting" = "Keine Thunderbolt-Bridge erkannt. Bitte ein Thunderbolt-3/4/5-Kabel verwenden (reine USB-C-Ladekabel funktionieren nicht).";
+"setup.open_network_settings" = "Netzwerkeinstellungen öffnen";
+"setup.step3_title" = "3. macOS-Berechtigungen erlauben";
+"setup.perm_controller_desc" = "Erlaube Lokales Netzwerk und Mikrofon, wenn macOS danach fragt.";
+"setup.perm_agent_desc" = "Erlaube Lokales Netzwerk und Systemaudioaufnahme, wenn macOS danach fragt.";
+"setup.open_local_network" = "Lokales Netzwerk";
+"setup.open_microphone" = "Mikrofon";
+"setup.open_audio_recording" = "Systemaudioaufnahme";
+"setup.step4_title" = "4. Virtuelles Mikrofon";
+"setup.vmic_not_needed" = "Auf dem Haupt-Mac nicht erforderlich. Nur auf dem Remote-Mac installieren.";
+"setup.vmic_ready_desc" = "Virtuelles Mikrofon bereit. Wähle es unter Systemeinstellungen → Ton → Eingabe aus.";
+"setup.vmic_install_desc" = "Installiere den integrierten Treiber, um das Mikrofon des Haupt-Macs hier zu nutzen. Keine Fremdsoftware nötig.";
+"setup.vmic_install_button" = "NDBus Mic installieren";
+"setup.vmic_installing" = "Installiere...";
+"setup.vmic_blackhole_note" = "Optionale Alternative: BlackHole 2ch wird ebenfalls automatisch erkannt, falls installiert.";
+"setup.open_sound_settings" = "Toneinstellungen öffnen";
+"setup.done_button" = "Fertig";
+"setup.driver_installed" = "NDBus Mic installiert! Starte den Mac neu, falls es nicht in den Toneinstellungen erscheint.";
+"setup.driver_missing_bundle" = "Integrierter Treiber nicht im App-Paket gefunden. Install.command ausführen oder neu bauen.";
+"setup.driver_invalid_signature" = "Signaturprüfung des Treibers fehlgeschlagen.";
+"setup.driver_install_failed" = "Treiberinstallation fehlgeschlagen: %@";
+"panel.bridge_missing_hint" = "Kein Thunderbolt-Kabel erkannt. Öffne die Einrichtung für Hilfe.";

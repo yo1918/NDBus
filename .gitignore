@@ -1,0 +1,13 @@
+.build/
+.build-virtual-mic/
+.swiftpm/
+.DS_Store
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+dist/
+release/
+*.log
+*.dmg
+*.zip
+*.notary.json

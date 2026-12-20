@@ -1,0 +1,3 @@
+"NSAudioCaptureUsageDescription" = "NDBus capture l'audio système du Mac distant pour le diffuser en PCM non compressé vers le Mac principal.";
+"NSMicrophoneUsageDescription" = "NDBus utilise votre microphone pour envoyer votre voix vers le microphone virtuel du Mac distant.";
+"NSLocalNetworkUsageDescription" = "NDBus détecte votre autre Mac et transmet l'audio via le pont Thunderbolt.";

@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Swift toolchain
+        run: swift --version
+
+      - name: Run Swift tests (Core, VirtualMic, App, Localization, Scripts)
+        run: swift test
+
+      - name: Run C11 HAL driver harness tests
+        run: Drivers/NDBusMic/test-driver.sh
+
+      - name: Build Universal app & driver package (ad-hoc signed)
+        run: Scripts/release.sh --version 1.0.0-ci --arch universal --skip-dmg --output release
+
+      - name: Verify Universal binaries and code signatures
+        run: |
+          lipo -info release/NDBus-1.0.0-ci-macOS-Universal/NDBus.app/Contents/MacOS/NDBus
+          lipo -info release/NDBus-1.0.0-ci-macOS-Universal/NDBusMic.driver/Contents/MacOS/NDBusMic
+          codesign -vvv --deep --strict release/NDBus-1.0.0-ci-macOS-Universal/NDBus.app
+          codesign -vvv --strict release/NDBus-1.0.0-ci-macOS-Universal/NDBusMic.driver

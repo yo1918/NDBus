@@ -1,0 +1,124 @@
+/* メニューバー */
+"menubar.on" = "ON";
+"menubar.off" = "OFF";
+"menubar.waiting" = "待機";
+
+/* ヘッダー・役割 */
+"header.agent_title" = "リモートMac エージェント";
+"header.master_toggle_label" = "全体 ON/OFF";
+"role.auto" = "自動";
+"role.controller" = "メインMac";
+"role.agent" = "リモートMac";
+
+/* 接続状態 */
+"status.paused" = "一時停止 (OFF)";
+"status.searching_peer" = "%@ を検索中...";
+"status.waiting_peer" = "%@ を待機中...";
+"status.connected" = "%@ に接続済み";
+"status.connected_rtt" = "%@ に接続済み · %.1f ms";
+
+/* 役割の競合 */
+"conflict.message" = "%@ も %@ に設定されています。接続するには片方のMacを %@ に切り替えてください。";
+"conflict.switch_button" = "%@ に切り替え";
+
+/* メインMacカード */
+"card.listen_title" = "%@ の音声を聴く";
+"card.listen_title_generic" = "リモートMacの音声を聴く";
+"card.original_sound_badge" = "ビット完全パススルー";
+"card.original_sound_button" = "100% 原音";
+"card.output_device" = "出力デバイス";
+"card.options" = "オプション";
+"card.mute_remote_speaker" = "リモートMac本体のスピーカーを消音";
+"card.remote_capture_device" = "リモート側のキャプチャデバイス";
+"card.no_devices" = "デバイスが見つかりません";
+"card.select_after_connect" = "接続後に選択できます";
+"card.system_default_device" = "システムデフォルト";
+"card.disconnected_device" = "未接続のデバイス";
+"card.mic_title" = "マイク → %@";
+"card.mic_title_generic" = "マイク → リモートMac";
+"card.input_device" = "マイク";
+"card.voice_processing" = "ノイズ・エコー除去 (Voice Processing)";
+
+/* リモートMacエージェントカード */
+"agent.peer_row" = "メインMac";
+"agent.connected" = "接続済み";
+"agent.waiting" = "待機中";
+"agent.virtual_mic_row" = "仮想マイク";
+"agent.controlled_remotely" = "操作はメインMacから行います。";
+
+/* 仮想マイク */
+"vmic.ndbus_ready" = "NDBus Mic 準備完了";
+"vmic.ndbus_streaming" = "NDBus Mic 準備完了 · 受信中";
+"vmic.blackhole_ready" = "BlackHole 2ch 準備完了";
+"vmic.blackhole_streaming" = "BlackHole 2ch 準備完了 · 受信中";
+"vmic.missing" = "仮想マイク未インストール";
+"vmic.checking" = "仮想マイクを確認中";
+"vmic.guide" = "リモートMacに仮想マイクがありません。Install.commandを再実行するか、BlackHole 2chをインストールしてください。";
+
+/* ストリーム概要 */
+"quality.paused" = "一時停止中です。ONにするとすぐに再開します。";
+"quality.waiting_audio" = "RTT %.1f ms · 音声待機中";
+"quality.waiting_connection" = "接続を待機中";
+"quality.uncompressed" = "32-bit Float 非圧縮";
+"quality.passthrough" = "ビットパススルー";
+"quality.rtt" = "RTT %.1f ms";
+"quality.underruns" = "アンダーラン %llu";
+"quality.mic_format" = "マイク %@ %dch";
+
+/* バッファプリセット */
+"buffer.low_latency" = "超低遅延 (~4 ms)";
+"buffer.hifi_stable" = "安定 Hi-Fi (~8 ms)";
+
+/* 詳細設定 */
+"advanced.title" = "詳細設定";
+"advanced.buffer" = "Hi-Fi バッファ";
+"advanced.sample_rate_sync" = "サンプルレート自動一致";
+"advanced.sync_now" = "今すぐ同期";
+"advanced.role" = "役割";
+"advanced.language" = "言語";
+"advanced.language_system" = "システム設定に従う";
+"advanced.bridge_label" = "ブリッジ";
+"advanced.bridge_none" = "Thunderboltブリッジが検出されません";
+"advanced.manual_ip" = "相手IP";
+"advanced.manual_ip_placeholder" = "自動 (Thunderboltブリッジ)";
+"advanced.manual_ip_apply" = "適用";
+"advanced.launch_at_login" = "ログイン時に自動起動";
+"advanced.reconnect" = "今すぐ再接続";
+
+/* フッター・エラー */
+"footer.quit" = "NDBusを終了";
+"error.config_save_failed" = "設定を保存できませんでした。このセッションにのみ適用され、再起動すると元に戻ります。";
+"error.launchd_deferred" = "launchdにすぐ登録できませんでした。次回のログインから適用されます。";
+"error.launch_at_login_failed" = "ログイン時起動の設定を変更できませんでした: %@";
+
+/* セットアップガイド */
+"setup.window_title" = "NDBus セットアップガイド";
+"setup.subtitle" = "各Macで次の手順を進めるだけでHi-Fi音声の共有を始められます。";
+"setup.open_button" = "セットアップガイド";
+"setup.step1_title" = "1. このMacの役割を選択";
+"setup.role_controller_desc" = "リモートMacの音声をDAC/スピーカーで再生し、マイク音声を送ります。";
+"setup.role_agent_desc" = "このMacのシステム音声を送信し、仮想マイクでマイク入力を受け取ります。";
+"setup.step2_title" = "2. Thunderboltケーブルを接続";
+"setup.bridge_ready" = "Thunderboltブリッジ検出済み (%@)";
+"setup.bridge_waiting" = "Thunderboltブリッジが見つかりません。Thunderbolt 3/4/5ケーブルで接続してください（充電専用USB-Cケーブルは非対応）。";
+"setup.open_network_settings" = "ネットワーク設定を開く";
+"setup.step3_title" = "3. macOSの権限を許可";
+"setup.perm_controller_desc" = "確認が表示されたら「ローカルネットワーク」と「マイク」を許可してください。";
+"setup.perm_agent_desc" = "確認が表示されたら「ローカルネットワーク」と「システムオーディオ録音」を許可してください。";
+"setup.open_local_network" = "ローカルネットワーク";
+"setup.open_microphone" = "マイク";
+"setup.open_audio_recording" = "システムオーディオ録音";
+"setup.step4_title" = "4. 仮想マイク";
+"setup.vmic_not_needed" = "メインMacには不要です。リモートMacのみにインストールしてください。";
+"setup.vmic_ready_desc" = "仮想マイクの準備ができました。システム設定 → サウンド → 入力（または通話アプリ）で選択してください。";
+"setup.vmic_install_desc" = "メインMacのマイクをこのMacで使うには内蔵の仮想マイクドライバをインストールしてください。外部ソフトは不要です。";
+"setup.vmic_install_button" = "NDBus Mic をインストール";
+"setup.vmic_installing" = "インストール中...";
+"setup.vmic_blackhole_note" = "任意のフォールバック: BlackHole 2ch が既にインストールされている場合は自動検出されます。";
+"setup.open_sound_settings" = "サウンド設定を開く";
+"setup.done_button" = "完了";
+"setup.driver_installed" = "NDBus Mic をインストールしました。サウンド設定に表示されない場合は再起動してください。";
+"setup.driver_missing_bundle" = "アプリ内に内蔵ドライバが見つかりません。Install.commandを実行するか再ビルドしてください。";
+"setup.driver_invalid_signature" = "ドライバのコード署名検証に失敗しました。";
+"setup.driver_install_failed" = "ドライバのインストールに失敗しました: %@";
+"panel.bridge_missing_hint" = "Thunderboltケーブルが検出されません。セットアップガイドを開いて確認してください。";

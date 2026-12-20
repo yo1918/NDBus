@@ -1,0 +1,124 @@
+/* 菜单栏 */
+"menubar.on" = "ON";
+"menubar.off" = "OFF";
+"menubar.waiting" = "等待";
+
+/* 标题与角色 */
+"header.agent_title" = "远程 Mac 代理";
+"header.master_toggle_label" = "总开关 ON/OFF";
+"role.auto" = "自动";
+"role.controller" = "主 Mac";
+"role.agent" = "远程 Mac";
+
+/* 连接状态 */
+"status.paused" = "已暂停 (OFF)";
+"status.searching_peer" = "正在查找 %@...";
+"status.waiting_peer" = "正在等待 %@...";
+"status.connected" = "已连接到 %@";
+"status.connected_rtt" = "已连接到 %@ · %.1f ms";
+
+/* 角色冲突 */
+"conflict.message" = "%@ 当前也设为 %@。请将其中一台 Mac 切换为 %@ 以建立连接。";
+"conflict.switch_button" = "切换为 %@";
+
+/* 主 Mac 卡片 */
+"card.listen_title" = "收听 %@ 的音频";
+"card.listen_title_generic" = "收听远程 Mac 音频";
+"card.original_sound_badge" = "无损直通";
+"card.original_sound_button" = "100% 原音";
+"card.output_device" = "输出设备";
+"card.options" = "选项";
+"card.mute_remote_speaker" = "静音远程 Mac 扬声器";
+"card.remote_capture_device" = "远程采集设备";
+"card.no_devices" = "未找到设备";
+"card.select_after_connect" = "连接后可选择";
+"card.system_default_device" = "系统默认设备";
+"card.disconnected_device" = "已断开的设备";
+"card.mic_title" = "本机麦克风 → %@";
+"card.mic_title_generic" = "本机麦克风 → 远程 Mac";
+"card.input_device" = "麦克风";
+"card.voice_processing" = "降噪与回声消除 (Voice Processing)";
+
+/* 远程 Mac 代理卡片 */
+"agent.peer_row" = "主 Mac";
+"agent.connected" = "已连接";
+"agent.waiting" = "等待中";
+"agent.virtual_mic_row" = "虚拟麦克风";
+"agent.controlled_remotely" = "请在主 Mac 上进行控制。";
+
+/* 虚拟麦克风 */
+"vmic.ndbus_ready" = "NDBus Mic 已就绪";
+"vmic.ndbus_streaming" = "NDBus Mic 已就绪 · 接收中";
+"vmic.blackhole_ready" = "BlackHole 2ch 已就绪";
+"vmic.blackhole_streaming" = "BlackHole 2ch 已就绪 · 接收中";
+"vmic.missing" = "未安装虚拟麦克风";
+"vmic.checking" = "正在检测虚拟麦克风";
+"vmic.guide" = "远程 Mac 未安装虚拟麦克风。请重新运行 Install.command 或安装 BlackHole 2ch。";
+
+/* 音频流摘要 */
+"quality.paused" = "已暂停。打开开关即可立即恢复。";
+"quality.waiting_audio" = "RTT %.1f ms · 等待音频";
+"quality.waiting_connection" = "等待连接";
+"quality.uncompressed" = "32-bit Float 无压缩";
+"quality.passthrough" = "位精确直通";
+"quality.rtt" = "RTT %.1f ms";
+"quality.underruns" = "欠载 %llu";
+"quality.mic_format" = "麦克风 %@ %dch";
+
+/* 缓冲预设 */
+"buffer.low_latency" = "超低延迟 (~4 ms)";
+"buffer.hifi_stable" = "稳定 Hi-Fi (~8 ms)";
+
+/* 高级设置 */
+"advanced.title" = "高级设置";
+"advanced.buffer" = "Hi-Fi 缓冲";
+"advanced.sample_rate_sync" = "自动匹配采样率";
+"advanced.sync_now" = "立即同步";
+"advanced.role" = "角色";
+"advanced.language" = "语言";
+"advanced.language_system" = "跟随系统";
+"advanced.bridge_label" = "网桥";
+"advanced.bridge_none" = "未检测到雷雳网桥";
+"advanced.manual_ip" = "对端 IP";
+"advanced.manual_ip_placeholder" = "自动（雷雳网桥）";
+"advanced.manual_ip_apply" = "应用";
+"advanced.launch_at_login" = "登录时自动启动";
+"advanced.reconnect" = "立即重新连接";
+
+/* 页脚与错误 */
+"footer.quit" = "退出 NDBus";
+"error.config_save_failed" = "无法保存设置。更改仅在本次运行期间生效，重启后将恢复原值。";
+"error.launchd_deferred" = "无法立即向 launchd 注册，将在下次登录时生效。";
+"error.launch_at_login_failed" = "无法更新登录启动设置：%@";
+
+/* 设置指南 */
+"setup.window_title" = "NDBus 设置指南";
+"setup.subtitle" = "在每台 Mac 上按以下步骤操作，即可开始共享 Hi-Fi 音频。";
+"setup.open_button" = "设置指南";
+"setup.step1_title" = "1. 选择此 Mac 的角色";
+"setup.role_controller_desc" = "在你的 DAC/扬声器上播放远程 Mac 的声音，并发送麦克风。";
+"setup.role_agent_desc" = "发送此 Mac 的系统音频，并通过虚拟麦克风接收麦克风输入。";
+"setup.step2_title" = "2. 连接雷雳线";
+"setup.bridge_ready" = "已检测到雷雳网桥 (%@)";
+"setup.bridge_waiting" = "未检测到雷雳网桥。请使用雷雳 3/4/5 数据线（仅支持充电的 USB-C 线不可用）。";
+"setup.open_network_settings" = "打开网络设置";
+"setup.step3_title" = "3. 允许 macOS 权限";
+"setup.perm_controller_desc" = "系统提示时请允许“本地网络”和“麦克风”权限。";
+"setup.perm_agent_desc" = "系统提示时请允许“本地网络”和“系统音频录制”权限。";
+"setup.open_local_network" = "本地网络";
+"setup.open_microphone" = "麦克风";
+"setup.open_audio_recording" = "系统音频录制";
+"setup.step4_title" = "4. 虚拟麦克风";
+"setup.vmic_not_needed" = "主 Mac 无需安装，仅需在远程 Mac 上安装虚拟麦克风。";
+"setup.vmic_ready_desc" = "虚拟麦克风已就绪。请在“系统设置 → 声音 → 输入”（或通话应用）中选择它。";
+"setup.vmic_install_desc" = "安装内置虚拟麦克风驱动即可在此 Mac 上使用主 Mac 的麦克风，无需任何第三方软件。";
+"setup.vmic_install_button" = "安装 NDBus Mic";
+"setup.vmic_installing" = "正在安装...";
+"setup.vmic_blackhole_note" = "可选备用方案：若已安装 BlackHole 2ch，系统也会自动识别。";
+"setup.open_sound_settings" = "打开声音设置";
+"setup.done_button" = "完成";
+"setup.driver_installed" = "NDBus Mic 安装完成！如果声音设置中未显示，请重启 Mac。";
+"setup.driver_missing_bundle" = "应用包中未找到内置驱动。请运行 Install.command 或重新构建应用。";
+"setup.driver_invalid_signature" = "驱动代码签名校验失败。";
+"setup.driver_install_failed" = "驱动安装失败：%@";
+"panel.bridge_missing_hint" = "未检测到雷雳线。请打开设置指南查看帮助。";

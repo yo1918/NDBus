@@ -1,0 +1,124 @@
+/* Barre des menus */
+"menubar.on" = "ON";
+"menubar.off" = "OFF";
+"menubar.waiting" = "Attente";
+
+/* En-tête et rôles */
+"header.agent_title" = "Agent Mac distant";
+"header.master_toggle_label" = "Interrupteur général ON/OFF";
+"role.auto" = "Automatique";
+"role.controller" = "Mac principal";
+"role.agent" = "Mac distant";
+
+/* État de connexion */
+"status.paused" = "En pause (OFF)";
+"status.searching_peer" = "Recherche de %@...";
+"status.waiting_peer" = "En attente de %@...";
+"status.connected" = "Connecté à %@";
+"status.connected_rtt" = "Connecté à %@ · %.1f ms";
+
+/* Conflit de rôle */
+"conflict.message" = "%@ est aussi configuré comme %@. Basculez un Mac en %@ pour établir la connexion.";
+"conflict.switch_button" = "Passer en %@";
+
+/* Cartes Mac principal */
+"card.listen_title" = "Écouter %@";
+"card.listen_title_generic" = "Écouter le Mac distant";
+"card.original_sound_badge" = "Bit-transparent";
+"card.original_sound_button" = "100% Original";
+"card.output_device" = "Périphérique de sortie";
+"card.options" = "Options";
+"card.mute_remote_speaker" = "Couper les haut-parleurs du Mac distant";
+"card.remote_capture_device" = "Périphérique de capture distant";
+"card.no_devices" = "Aucun périphérique trouvé";
+"card.select_after_connect" = "Disponible après connexion";
+"card.system_default_device" = "Par défaut du système";
+"card.disconnected_device" = "Périphérique déconnecté";
+"card.mic_title" = "Mon micro → %@";
+"card.mic_title_generic" = "Mon micro → Mac distant";
+"card.input_device" = "Microphone";
+"card.voice_processing" = "Réduction bruit et écho (Voice Processing)";
+
+/* Carte Agent */
+"agent.peer_row" = "Mac principal";
+"agent.connected" = "Connecté";
+"agent.waiting" = "En attente";
+"agent.virtual_mic_row" = "Micro virtuel";
+"agent.controlled_remotely" = "Les commandes se gèrent depuis le Mac principal.";
+
+/* Micro virtuel */
+"vmic.ndbus_ready" = "NDBus Mic prêt";
+"vmic.ndbus_streaming" = "NDBus Mic prêt · Réception";
+"vmic.blackhole_ready" = "BlackHole 2ch prêt";
+"vmic.blackhole_streaming" = "BlackHole 2ch prêt · Réception";
+"vmic.missing" = "Micro virtuel non installé";
+"vmic.checking" = "Vérification du micro virtuel";
+"vmic.guide" = "Aucun micro virtuel détecté sur le Mac distant. Relancez Install.command ou installez BlackHole 2ch.";
+
+/* Résumé du flux */
+"quality.paused" = "En pause. Activez pour reprendre immédiatement.";
+"quality.waiting_audio" = "RTT %.1f ms · En attente d'audio";
+"quality.waiting_connection" = "En attente de connexion";
+"quality.uncompressed" = "PCM Float 32 bits";
+"quality.passthrough" = "Bit-transparent";
+"quality.rtt" = "RTT %.1f ms";
+"quality.underruns" = "Coupures %llu";
+"quality.mic_format" = "Micro %@ %dch";
+
+/* Tampon */
+"buffer.low_latency" = "Faible latence (~4 ms)";
+"buffer.hifi_stable" = "Hi-Fi stable (~8 ms)";
+
+/* Réglages avancés */
+"advanced.title" = "Avancé";
+"advanced.buffer" = "Tampon Hi-Fi";
+"advanced.sample_rate_sync" = "Synchroniser la fréquence automatiquement";
+"advanced.sync_now" = "Synchroniser";
+"advanced.role" = "Rôle";
+"advanced.language" = "Langue";
+"advanced.language_system" = "Langue du système";
+"advanced.bridge_label" = "Pont";
+"advanced.bridge_none" = "Aucun pont Thunderbolt détecté";
+"advanced.manual_ip" = "IP du pair";
+"advanced.manual_ip_placeholder" = "Auto (Pont Thunderbolt)";
+"advanced.manual_ip_apply" = "Appliquer";
+"advanced.launch_at_login" = "Lancer à l'ouverture de session";
+"advanced.reconnect" = "Reconnecter";
+
+/* Pied de page et erreurs */
+"footer.quit" = "Quitter NDBus";
+"error.config_save_failed" = "Impossible d'enregistrer les réglages. Les modifications ne s'appliquent qu'à cette session.";
+"error.launchd_deferred" = "Impossible d'enregistrer dans launchd immédiatement. S'appliquera à la prochaine session.";
+"error.launch_at_login_failed" = "Impossible de modifier le lancement automatique : %@";
+
+/* Guide de configuration */
+"setup.window_title" = "Guide de configuration NDBus";
+"setup.subtitle" = "Suivez ces étapes sur chaque Mac pour partager l'audio Hi-Fi.";
+"setup.open_button" = "Guide de config.";
+"setup.step1_title" = "1. Choisir le rôle de ce Mac";
+"setup.role_controller_desc" = "Écouter le Mac distant sur votre DAC/haut-parleurs et envoyer votre micro.";
+"setup.role_agent_desc" = "Envoyer l'audio système et recevoir le micro via un micro virtuel.";
+"setup.step2_title" = "2. Connecter le câble Thunderbolt";
+"setup.bridge_ready" = "Pont Thunderbolt détecté (%@)";
+"setup.bridge_waiting" = "Aucun pont Thunderbolt détecté. Utilisez un câble Thunderbolt 3/4/5 (les câbles USB-C de charge ne fonctionnent pas).";
+"setup.open_network_settings" = "Ouvrir Réglages Réseau";
+"setup.step3_title" = "3. Autoriser les permissions macOS";
+"setup.perm_controller_desc" = "Autorisez Réseau local et Microphone lorsque macOS le demande.";
+"setup.perm_agent_desc" = "Autorisez Réseau local et Enregistrement audio système lorsque macOS le demande.";
+"setup.open_local_network" = "Réseau local";
+"setup.open_microphone" = "Microphone";
+"setup.open_audio_recording" = "Audio système";
+"setup.step4_title" = "4. Microphone virtuel";
+"setup.vmic_not_needed" = "Non requis sur le Mac principal. Installez-le uniquement sur le Mac distant.";
+"setup.vmic_ready_desc" = "Micro virtuel prêt. Sélectionnez-le dans Réglages Système → Son → Entrée.";
+"setup.vmic_install_desc" = "Installez le pilote virtuel intégré pour utiliser le micro du Mac principal ici. Aucun logiciel tiers requis.";
+"setup.vmic_install_button" = "Installer NDBus Mic";
+"setup.vmic_installing" = "Installation...";
+"setup.vmic_blackhole_note" = "Alternative facultative : BlackHole 2ch est aussi détecté automatiquement s'il est installé.";
+"setup.open_sound_settings" = "Ouvrir Réglages Son";
+"setup.done_button" = "Terminé";
+"setup.driver_installed" = "NDBus Mic installé ! Redémarrez s'il n'apparaît pas dans Son.";
+"setup.driver_missing_bundle" = "Pilote intégré introuvable dans l'app. Lancez Install.command ou recompilez.";
+"setup.driver_invalid_signature" = "La vérification de signature du pilote a échoué.";
+"setup.driver_install_failed" = "Échec de l'installation du pilote : %@";
+"panel.bridge_missing_hint" = "Câble Thunderbolt non détecté. Ouvrez le guide de configuration.";

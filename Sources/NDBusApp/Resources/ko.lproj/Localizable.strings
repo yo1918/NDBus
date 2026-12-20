@@ -1,0 +1,124 @@
+/* 메뉴 막대 */
+"menubar.on" = "ON";
+"menubar.off" = "OFF";
+"menubar.waiting" = "대기";
+
+/* 머리글·역할 */
+"header.agent_title" = "원격 맥 에이전트";
+"header.master_toggle_label" = "전체 ON/OFF";
+"role.auto" = "자동";
+"role.controller" = "메인 맥";
+"role.agent" = "원격 맥";
+
+/* 연결 상태 */
+"status.paused" = "일시 정지(OFF)";
+"status.searching_peer" = "%@ 찾는 중...";
+"status.waiting_peer" = "%@ 기다리는 중...";
+"status.connected" = "%@ 연결됨";
+"status.connected_rtt" = "%@ 연결됨 · %.1f ms";
+
+/* 역할 충돌 */
+"conflict.message" = "%@도 현재 %@ 역할입니다. 연결하려면 한쪽 맥을 %@으로 전환해 주세요.";
+"conflict.switch_button" = "%@으로 전환";
+
+/* 메인 맥 카드 */
+"card.listen_title" = "%@ 소리 듣기";
+"card.listen_title_generic" = "원격 맥 소리 듣기";
+"card.original_sound_badge" = "원음 패스스루";
+"card.original_sound_button" = "100% 원음";
+"card.output_device" = "내 출력 장치";
+"card.options" = "옵션";
+"card.mute_remote_speaker" = "원격 맥 본체 스피커 끄기";
+"card.remote_capture_device" = "원격 맥 캡처 장치";
+"card.no_devices" = "장치를 찾지 못했어요";
+"card.select_after_connect" = "연결 후 선택할 수 있어요";
+"card.system_default_device" = "시스템 기본 장치";
+"card.disconnected_device" = "연결되지 않은 장치";
+"card.mic_title" = "내 마이크 → %@";
+"card.mic_title_generic" = "내 마이크 → 원격 맥";
+"card.input_device" = "내 마이크";
+"card.voice_processing" = "노이즈·에코 제거 (Voice Processing)";
+
+/* 원격 맥 에이전트 카드 */
+"agent.peer_row" = "메인 맥";
+"agent.connected" = "연결됨";
+"agent.waiting" = "기다리는 중";
+"agent.virtual_mic_row" = "가상 마이크";
+"agent.controlled_remotely" = "조작은 메인 맥에서 합니다.";
+
+/* 가상 마이크 */
+"vmic.ndbus_ready" = "NDBus Mic 준비됨";
+"vmic.ndbus_streaming" = "NDBus Mic 준비됨 · 수신 중";
+"vmic.blackhole_ready" = "BlackHole 2ch 준비됨";
+"vmic.blackhole_streaming" = "BlackHole 2ch 준비됨 · 수신 중";
+"vmic.missing" = "가상 마이크 미설치";
+"vmic.checking" = "가상 마이크 확인 중";
+"vmic.guide" = "원격 맥에 가상 마이크가 없습니다. Install.command를 다시 실행하거나 BlackHole 2ch를 설치해 주세요.";
+
+/* 음질 요약 */
+"quality.paused" = "일시 정지 상태입니다. 켜면 바로 이어집니다.";
+"quality.waiting_audio" = "RTT %.1f ms · 소리를 기다리는 중";
+"quality.waiting_connection" = "연결을 기다리는 중";
+"quality.uncompressed" = "32-bit Float 무압축";
+"quality.passthrough" = "비트 패스스루";
+"quality.rtt" = "RTT %.1f ms";
+"quality.underruns" = "언더런 %llu";
+"quality.mic_format" = "마이크 %@ %dch";
+
+/* 버퍼 프리셋 */
+"buffer.low_latency" = "초저지연 (~4 ms)";
+"buffer.hifi_stable" = "안정 Hi-Fi (~8 ms)";
+
+/* 고급 설정 */
+"advanced.title" = "고급 설정";
+"advanced.buffer" = "Hi-Fi 버퍼";
+"advanced.sample_rate_sync" = "샘플레이트 자동 맞춤";
+"advanced.sync_now" = "지금 동기화";
+"advanced.role" = "역할";
+"advanced.language" = "언어";
+"advanced.language_system" = "시스템 기본 언어";
+"advanced.bridge_label" = "브릿지";
+"advanced.bridge_none" = "썬더볼트 브릿지가 감지되지 않았습니다";
+"advanced.manual_ip" = "상대 IP";
+"advanced.manual_ip_placeholder" = "자동 (썬더볼트 브릿지)";
+"advanced.manual_ip_apply" = "적용";
+"advanced.launch_at_login" = "로그인 시 자동 실행";
+"advanced.reconnect" = "지금 다시 연결";
+
+/* 푸터·오류 */
+"footer.quit" = "NDBus 종료";
+"error.config_save_failed" = "설정을 저장하지 못했습니다. 이번 실행에만 적용되고 앱을 다시 열면 이전 값으로 돌아갑니다.";
+"error.launchd_deferred" = "launchd에 바로 등록하지 못했습니다. 다음 로그인부터 적용됩니다.";
+"error.launch_at_login_failed" = "자동 실행 설정을 바꾸지 못했습니다: %@";
+
+/* 설치 가이드 */
+"setup.window_title" = "NDBus 설치 가이드";
+"setup.subtitle" = "각 맥에서 아래 단계를 순서대로 확인하면 바로 Hi-Fi 사운드를 공유할 수 있습니다.";
+"setup.open_button" = "설치 가이드";
+"setup.step1_title" = "1. 이 맥의 역할 선택";
+"setup.role_controller_desc" = "원격 맥 소리를 내 DAC/스피커로 듣고 내 마이크를 보냅니다.";
+"setup.role_agent_desc" = "이 맥의 시스템 소리를 보내고 가상 마이크로 마이크 입력을 받습니다.";
+"setup.step2_title" = "2. 썬더볼트 케이블 연결";
+"setup.bridge_ready" = "썬더볼트 브릿지 감지됨 (%@)";
+"setup.bridge_waiting" = "썬더볼트 브릿지가 감지되지 않았습니다. 충전 전용 USB-C 케이블이 아닌 썬더볼트 3/4/5 케이블로 연결해 주세요.";
+"setup.open_network_settings" = "네트워크 설정 열기";
+"setup.step3_title" = "3. macOS 권한 허용";
+"setup.perm_controller_desc" = "권한 창이 뜨면 로컬 네트워크와 마이크를 허용해 주세요.";
+"setup.perm_agent_desc" = "권한 창이 뜨면 로컬 네트워크와 시스템 오디오 녹음을 허용해 주세요.";
+"setup.open_local_network" = "로컬 네트워크";
+"setup.open_microphone" = "마이크";
+"setup.open_audio_recording" = "시스템 오디오 녹음";
+"setup.step4_title" = "4. 가상 마이크";
+"setup.vmic_not_needed" = "메인 맥에는 필요하지 않습니다. 원격 맥에만 설치해 주세요.";
+"setup.vmic_ready_desc" = "가상 마이크가 준비되었습니다. 시스템 설정 → 사운드 → 입력(또는 통화 앱)에서 선택해 주세요.";
+"setup.vmic_install_desc" = "메인 맥의 마이크를 이 맥에서 쓰려면 내장 가상 마이크 드라이버를 설치해 주세요. 외부 프로그램은 필요 없습니다.";
+"setup.vmic_install_button" = "NDBus Mic 설치";
+"setup.vmic_installing" = "설치 중...";
+"setup.vmic_blackhole_note" = "선택 사항: BlackHole 2ch가 이미 설치되어 있다면 자동으로 대신 인식합니다.";
+"setup.open_sound_settings" = "사운드 설정 열기";
+"setup.done_button" = "완료";
+"setup.driver_installed" = "NDBus Mic 설치를 마쳤습니다! 사운드 설정에 보이지 않으면 재시동해 주세요.";
+"setup.driver_missing_bundle" = "앱 번들 안에서 내장 드라이버를 찾지 못했습니다. Install.command를 실행하거나 앱을 다시 빌드해 주세요.";
+"setup.driver_invalid_signature" = "드라이버 코드 서명 검증에 실패했습니다.";
+"setup.driver_install_failed" = "드라이버 설치에 실패했습니다: %@";
+"panel.bridge_missing_hint" = "썬더볼트 케이블이 감지되지 않았습니다. 설치 가이드를 열어 확인해 주세요.";

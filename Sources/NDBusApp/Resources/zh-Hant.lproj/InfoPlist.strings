@@ -1,0 +1,3 @@
+"NSAudioCaptureUsageDescription" = "NDBus 需要擷取遠端 Mac 的系統音訊，並以無壓縮 PCM 格式傳輸至主 Mac。";
+"NSMicrophoneUsageDescription" = "NDBus 需要使用您的麥克風，將語音輸入傳輸至遠端 Mac 的虛擬麥克風。";
+"NSLocalNetworkUsageDescription" = "NDBus 需要區域網路權限，以透過 Thunderbolt 橋接器尋找另一台 Mac 並傳輸音訊。";

@@ -1,0 +1,124 @@
+/* Строка меню */
+"menubar.on" = "ON";
+"menubar.off" = "OFF";
+"menubar.waiting" = "Ожид.";
+
+/* Заголовок и роли */
+"header.agent_title" = "Агент удалённого Mac";
+"header.master_toggle_label" = "Общий переключатель ON/OFF";
+"role.auto" = "Авто";
+"role.controller" = "Основной Mac";
+"role.agent" = "Удалённый Mac";
+
+/* Состояние подключения */
+"status.paused" = "Пауза (OFF)";
+"status.searching_peer" = "Поиск %@...";
+"status.waiting_peer" = "Ожидание %@...";
+"status.connected" = "Подключено к %@";
+"status.connected_rtt" = "Подключено к %@ · %.1f мс";
+
+/* Конфликт ролей */
+"conflict.message" = "%@ также настроен как %@. Переключите один из Mac в режим %@ для подключения.";
+"conflict.switch_button" = "Переключить на %@";
+
+/* Карточки основного Mac */
+"card.listen_title" = "Слушать %@";
+"card.listen_title_generic" = "Слушать удалённый Mac";
+"card.original_sound_badge" = "Без потерь";
+"card.original_sound_button" = "100% Оригинал";
+"card.output_device" = "Устройство вывода";
+"card.options" = "Параметры";
+"card.mute_remote_speaker" = "Отключить динамики удалённого Mac";
+"card.remote_capture_device" = "Устройство захвата";
+"card.no_devices" = "Устройства не найдены";
+"card.select_after_connect" = "Доступно после подключения";
+"card.system_default_device" = "По умолчанию системы";
+"card.disconnected_device" = "Отключённое устройство";
+"card.mic_title" = "Мой микрофон → %@";
+"card.mic_title_generic" = "Мой микрофон → Удалённый Mac";
+"card.input_device" = "Микрофон";
+"card.voice_processing" = "Подавление шума и эха (Voice Processing)";
+
+/* Карточка агента */
+"agent.peer_row" = "Основной Mac";
+"agent.connected" = "Подключено";
+"agent.waiting" = "Ожидание";
+"agent.virtual_mic_row" = "Виртуальный микрофон";
+"agent.controlled_remotely" = "Управление выполняется с основного Mac.";
+
+/* Виртуальный микрофон */
+"vmic.ndbus_ready" = "NDBus Mic готов";
+"vmic.ndbus_streaming" = "NDBus Mic готов · Приём";
+"vmic.blackhole_ready" = "BlackHole 2ch готов";
+"vmic.blackhole_streaming" = "BlackHole 2ch готов · Приём";
+"vmic.missing" = "Виртуальный микрофон не установлен";
+"vmic.checking" = "Проверка виртуального микрофона";
+"vmic.guide" = "Виртуальный микрофон не найден на удалённом Mac. Запустите Install.command снова или установите BlackHole 2ch.";
+
+/* Сводка потока */
+"quality.paused" = "На паузе. Включите для мгновенного возобновления.";
+"quality.waiting_audio" = "RTT %.1f мс · Ожидание аудио";
+"quality.waiting_connection" = "Ожидание подключения";
+"quality.uncompressed" = "32-bit Float PCM";
+"quality.passthrough" = "Прямой вывод";
+"quality.rtt" = "RTT %.1f мс";
+"quality.underruns" = "Пропуски %llu";
+"quality.mic_format" = "Микр. %@ %dк";
+
+/* Буфер */
+"buffer.low_latency" = "Минимальная задержка (~4 мс)";
+"buffer.hifi_stable" = "Стабильный Hi-Fi (~8 мс)";
+
+/* Расширенные настройки */
+"advanced.title" = "Дополнительно";
+"advanced.buffer" = "Буфер Hi-Fi";
+"advanced.sample_rate_sync" = "Автосинхронизация частоты";
+"advanced.sync_now" = "Синхронизировать";
+"advanced.role" = "Роль";
+"advanced.language" = "Язык";
+"advanced.language_system" = "Системный язык";
+"advanced.bridge_label" = "Мост";
+"advanced.bridge_none" = "Мост Thunderbolt не обнаружен";
+"advanced.manual_ip" = "IP узла";
+"advanced.manual_ip_placeholder" = "Авто (Мост Thunderbolt)";
+"advanced.manual_ip_apply" = "Применить";
+"advanced.launch_at_login" = "Запускать при входе";
+"advanced.reconnect" = "Переподключиться";
+
+/* Футер и ошибки */
+"footer.quit" = "Завершить NDBus";
+"error.config_save_failed" = "Не удалось сохранить настройки. Изменения действуют только до перезапуска.";
+"error.launchd_deferred" = "Не удалось сразу зарегистрировать в launchd. Применится при следующем входе.";
+"error.launch_at_login_failed" = "Не удалось изменить автозапуск: %@";
+
+/* Руководство по настройке */
+"setup.window_title" = "Настройка NDBus";
+"setup.subtitle" = "Выполните эти шаги на каждом Mac, чтобы начать передачу Hi-Fi звука.";
+"setup.open_button" = "Мастер настройки";
+"setup.step1_title" = "1. Выберите роль этого Mac";
+"setup.role_controller_desc" = "Слушать удалённый Mac через свой ЦАП/динамики и отправлять микрофон.";
+"setup.role_agent_desc" = "Отправлять системный звук и принимать голос через виртуальный микрофон.";
+"setup.step2_title" = "2. Подключите кабель Thunderbolt";
+"setup.bridge_ready" = "Мост Thunderbolt найден (%@)";
+"setup.bridge_waiting" = "Мост Thunderbolt не найден. Используйте кабель Thunderbolt 3/4/5 (кабели USB-C только для зарядки не подойдут).";
+"setup.open_network_settings" = "Открыть настройки сети";
+"setup.step3_title" = "3. Разрешите доступ macOS";
+"setup.perm_controller_desc" = "При запросе macOS разрешите «Локальная сеть» и «Микрофон».";
+"setup.perm_agent_desc" = "При запросе macOS разрешите «Локальная сеть» и «Запись системного звука».";
+"setup.open_local_network" = "Локальная сеть";
+"setup.open_microphone" = "Микрофон";
+"setup.open_audio_recording" = "Запись звука";
+"setup.step4_title" = "4. Виртуальный микрофон";
+"setup.vmic_not_needed" = "Не требуется на основном Mac. Устанавливается только на удалённом Mac.";
+"setup.vmic_ready_desc" = "Виртуальный микрофон готов. Выберите его в «Системные настройки → Звук → Вход».";
+"setup.vmic_install_desc" = "Установите встроенный драйвер, чтобы использовать микрофон основного Mac. Сторонние программы не нужны.";
+"setup.vmic_install_button" = "Установить NDBus Mic";
+"setup.vmic_installing" = "Установка...";
+"setup.vmic_blackhole_note" = "Запасной вариант: BlackHole 2ch также определяется автоматически, если уже установлен.";
+"setup.open_sound_settings" = "Открыть настройки звука";
+"setup.done_button" = "Готово";
+"setup.driver_installed" = "NDBus Mic установлен! Перезагрузите Mac, если устройство не появилось.";
+"setup.driver_missing_bundle" = "Встроенный драйвер не найден в приложении. Запустите Install.command или пересоберите.";
+"setup.driver_invalid_signature" = "Ошибка проверки подписи драйвера.";
+"setup.driver_install_failed" = "Ошибка установки драйвера: %@";
+"panel.bridge_missing_hint" = "Кабель Thunderbolt не найден. Откройте мастер настройки.";

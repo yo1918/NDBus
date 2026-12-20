@@ -1,0 +1,3 @@
+"NSAudioCaptureUsageDescription" = "NDBus записывает системный звук удалённого Mac для передачи несжатого PCM на основной Mac.";
+"NSMicrophoneUsageDescription" = "NDBus использует ваш микрофон для передачи голоса в виртуальный микрофон удалённого Mac.";
+"NSLocalNetworkUsageDescription" = "NDBus находит второй Mac и передаёт звук через мост Thunderbolt.";

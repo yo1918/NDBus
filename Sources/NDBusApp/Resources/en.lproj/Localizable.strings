@@ -1,0 +1,124 @@
+/* Menu Bar */
+"menubar.on" = "ON";
+"menubar.off" = "OFF";
+"menubar.waiting" = "Wait";
+
+/* Header & Roles */
+"header.agent_title" = "Remote Mac Agent";
+"header.master_toggle_label" = "Master ON/OFF";
+"role.auto" = "Auto";
+"role.controller" = "Main Mac";
+"role.agent" = "Remote Mac";
+
+/* Connection Status */
+"status.paused" = "Paused (OFF)";
+"status.searching_peer" = "Looking for %@...";
+"status.waiting_peer" = "Waiting for %@...";
+"status.connected" = "Connected to %@";
+"status.connected_rtt" = "Connected to %@ · %.1f ms";
+
+/* Role Conflict */
+"conflict.message" = "%@ is also set to %@. Switch one Mac to %@ to connect.";
+"conflict.switch_button" = "Switch to %@";
+
+/* Main Mac Cards */
+"card.listen_title" = "Listen to %@";
+"card.listen_title_generic" = "Listen to Remote Mac";
+"card.original_sound_badge" = "Bit-Transparent";
+"card.original_sound_button" = "100% Original";
+"card.output_device" = "Output Device";
+"card.options" = "Options";
+"card.mute_remote_speaker" = "Mute Remote Mac Speakers";
+"card.remote_capture_device" = "Remote Capture Device";
+"card.no_devices" = "No devices found";
+"card.select_after_connect" = "Available after connecting";
+"card.system_default_device" = "System Default";
+"card.disconnected_device" = "Disconnected Device";
+"card.mic_title" = "My Mic → %@";
+"card.mic_title_generic" = "My Mic → Remote Mac";
+"card.input_device" = "Microphone";
+"card.voice_processing" = "Noise & Echo Reduction (Voice Processing)";
+
+/* Remote Mac Agent Card */
+"agent.peer_row" = "Main Mac";
+"agent.connected" = "Connected";
+"agent.waiting" = "Waiting";
+"agent.virtual_mic_row" = "Virtual Mic";
+"agent.controlled_remotely" = "Controls are managed from the Main Mac.";
+
+/* Virtual Mic */
+"vmic.ndbus_ready" = "NDBus Mic Ready";
+"vmic.ndbus_streaming" = "NDBus Mic Ready · Receiving";
+"vmic.blackhole_ready" = "BlackHole 2ch Ready";
+"vmic.blackhole_streaming" = "BlackHole 2ch Ready · Receiving";
+"vmic.missing" = "Virtual Mic Not Installed";
+"vmic.checking" = "Checking Virtual Mic";
+"vmic.guide" = "No virtual mic found on the Remote Mac. Re-run Install.command or install BlackHole 2ch.";
+
+/* Stream Summary */
+"quality.paused" = "Paused. Turn ON to resume immediately.";
+"quality.waiting_audio" = "RTT %.1f ms · Waiting for audio";
+"quality.waiting_connection" = "Waiting for connection";
+"quality.uncompressed" = "32-bit Float PCM";
+"quality.passthrough" = "Bit-Transparent";
+"quality.rtt" = "RTT %.1f ms";
+"quality.underruns" = "Underruns %llu";
+"quality.mic_format" = "Mic %@ %dch";
+
+/* Buffer Presets */
+"buffer.low_latency" = "Low Latency (~4 ms)";
+"buffer.hifi_stable" = "Hi-Fi Stable (~8 ms)";
+
+/* Advanced Settings */
+"advanced.title" = "Advanced";
+"advanced.buffer" = "Hi-Fi Buffer";
+"advanced.sample_rate_sync" = "Auto Sample Rate Match";
+"advanced.sync_now" = "Sync Now";
+"advanced.role" = "Role";
+"advanced.language" = "Language";
+"advanced.language_system" = "System Default";
+"advanced.bridge_label" = "Bridge";
+"advanced.bridge_none" = "No Thunderbolt Bridge detected";
+"advanced.manual_ip" = "Peer IP";
+"advanced.manual_ip_placeholder" = "Auto (Thunderbolt Bridge)";
+"advanced.manual_ip_apply" = "Apply";
+"advanced.launch_at_login" = "Launch at Login";
+"advanced.reconnect" = "Reconnect Now";
+
+/* Footer & Errors */
+"footer.quit" = "Quit NDBus";
+"error.config_save_failed" = "Could not save settings. Changes apply to this session only and will reset on restart.";
+"error.launchd_deferred" = "Could not register with launchd immediately. It will apply on next login.";
+"error.launch_at_login_failed" = "Could not update Launch at Login: %@";
+
+/* Setup Guide */
+"setup.window_title" = "NDBus Setup Guide";
+"setup.subtitle" = "Follow these quick steps on each Mac to start sharing Hi-Fi audio.";
+"setup.open_button" = "Setup Guide";
+"setup.step1_title" = "1. Choose This Mac's Role";
+"setup.role_controller_desc" = "Play Remote Mac audio on your DAC/speakers and send your mic.";
+"setup.role_agent_desc" = "Send this Mac's system audio and receive mic input via virtual mic.";
+"setup.step2_title" = "2. Connect Thunderbolt Cable";
+"setup.bridge_ready" = "Thunderbolt Bridge detected (%@)";
+"setup.bridge_waiting" = "No Thunderbolt Bridge detected. Use a Thunderbolt 3/4/5 cable (charging-only USB-C cables will not work).";
+"setup.open_network_settings" = "Open Network Settings";
+"setup.step3_title" = "3. Allow macOS Permissions";
+"setup.perm_controller_desc" = "Allow Local Network and Microphone when macOS prompts.";
+"setup.perm_agent_desc" = "Allow Local Network and System Audio Recording when macOS prompts.";
+"setup.open_local_network" = "Local Network";
+"setup.open_microphone" = "Microphone";
+"setup.open_audio_recording" = "System Audio Recording";
+"setup.step4_title" = "4. Virtual Microphone";
+"setup.vmic_not_needed" = "Not needed on the Main Mac. Install the virtual mic on the Remote Mac only.";
+"setup.vmic_ready_desc" = "Virtual mic is ready. Select it in System Settings → Sound → Input (or in your call app).";
+"setup.vmic_install_desc" = "Install NDBus's built-in virtual mic driver to use your Main Mac's microphone on this Mac. No third-party software required.";
+"setup.vmic_install_button" = "Install NDBus Mic";
+"setup.vmic_installing" = "Installing...";
+"setup.vmic_blackhole_note" = "Optional fallback: BlackHole 2ch is also detected automatically if already installed.";
+"setup.open_sound_settings" = "Open Sound Settings";
+"setup.done_button" = "Done";
+"setup.driver_installed" = "NDBus Mic installed! Reboot if it does not appear in Sound settings.";
+"setup.driver_missing_bundle" = "Embedded driver not found inside app bundle. Run Install.command or rebuild the app.";
+"setup.driver_invalid_signature" = "Driver code signature verification failed.";
+"setup.driver_install_failed" = "Driver installation failed: %@";
+"panel.bridge_missing_hint" = "Thunderbolt cable not detected. Open Setup Guide for help.";

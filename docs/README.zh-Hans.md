@@ -1,0 +1,43 @@
+# NDBus
+
+[English](../README.md) | [한국어](README.ko.md) | [日本語](README.ja.md) | **简体中文**
+
+通过 **雷雳网桥（Thunderbolt Bridge / `bridge0`）** 在两台 Mac 之间实现超低延迟、无损直通 Hi-Fi 音频共享的开源 macOS 应用。
+
+零外部依赖（纯 Apple SDK + C11），支持无压缩 **32-bit Float Linear PCM**、最高 192 kHz 采样率自动匹配、原生虚拟麦克风驱动以及 **10 种界面语言**。
+
+---
+
+## 核心特性
+
+- **收听远程 Mac 系统音频（远程 Mac → 主 Mac）**
+  - 基于 macOS 14.2+ CoreAudio Process Tap 采集系统音频，通过雷雳网桥传输无压缩 32-bit Float PCM。
+  - 音量设为 **100%** 时跳过乘法运算，实现**位精确无损直通（Bit-Transparent）**。
+  - 支持 **44.1 / 48 / 88.2 / 96 / 192 kHz**，自动匹配主 Mac DAC 的采样率以避免重采样。
+- **双向麦克风共享（主 Mac 麦克风 → 远程 Mac 虚拟麦克风）**
+  - 将主 Mac 麦克风以共享模式传输至远程 Mac 的虚拟麦克风（内置 C11 HAL 驱动 `NDBus Mic`，或自动回退至 `BlackHole 2ch`）。
+  - Apple Voice Processing 降噪与回声消除默认关闭（原音），可按需开启。
+- **零配置自动发现与断线重连**
+  - 用雷雳线连接两台 Mac 即可自动识别 `bridge0`（支持 macOS 默认 `169.254.x.x` 链路本地地址及自定义子网），休眠唤醒后自动重连。
+  - 若两台 Mac 角色冲突，界面会提示并提供一键切换按钮。
+- **内置 10 种语言**
+  - 支持英语、韩语、日语、简体中文、繁体中文、西班牙语、德语、法语、葡萄牙语（巴西）与俄语，可在 **高级设置 → 语言** 中实时切换。
+
+---
+
+## 快速开始
+
+1. 使用 **雷雳 3 / 4 / 5 数据线**直连两台 macOS 14.2+ Mac（无需手动设置 IP）。
+2. 打开 **`NDBus-*.dmg`**，将 **`NDBus.app`** 拖入 **`Applications`** 文件夹。
+3. 在两台 Mac 上启动 NDBus，内置的 **10 语言设置指南**会自动打开，无需终端即可完成角色选择、网桥检测、权限设置以及内置虚拟麦克风驱动的一键安装。
+4. 在主 Mac 菜单栏打开总开关即可（若系统已安装 `BlackHole 2ch`，也会自动识别作为备用方案）。
+
+卸载时直接运行 `Uninstall.command`（如需命令行安装也可使用 `.zip` 中的 `Install.command`）。
+
+---
+
+## 许可协议
+
+基于 [MIT License](../LICENSE) 免费开源，仅接受自愿捐赠支持。
+
+*声明：BlackHole 是 Existential Audio Inc. 的商标。NDBus 不包含、不链接、也不再分发 BlackHole，仅在用户自行安装 `BlackHole 2ch`（[existential.audio/blackhole](https://existential.audio/blackhole/)）时自动检测作为兼容备选。*

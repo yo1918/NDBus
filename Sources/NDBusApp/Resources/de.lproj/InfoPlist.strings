@@ -1,0 +1,3 @@
+"NSAudioCaptureUsageDescription" = "NDBus erfasst das Systemaudio des Remote-Macs, um unkomprimiertes PCM an den Haupt-Mac zu streamen.";
+"NSMicrophoneUsageDescription" = "NDBus verwendet dein Mikrofon, um Sprache an das virtuelle Mikrofon des Remote-Macs zu senden.";
+"NSLocalNetworkUsageDescription" = "NDBus findet deinen anderen Mac über die Thunderbolt-Bridge und überträgt Audiodaten.";

@@ -1,0 +1,124 @@
+/* 選單列 */
+"menubar.on" = "ON";
+"menubar.off" = "OFF";
+"menubar.waiting" = "等待";
+
+/* 標題與角色 */
+"header.agent_title" = "遠端 Mac 代理";
+"header.master_toggle_label" = "總開關 ON/OFF";
+"role.auto" = "自動";
+"role.controller" = "主 Mac";
+"role.agent" = "遠端 Mac";
+
+/* 連線狀態 */
+"status.paused" = "已暫停 (OFF)";
+"status.searching_peer" = "正在尋找 %@...";
+"status.waiting_peer" = "正在等待 %@...";
+"status.connected" = "已連線至 %@";
+"status.connected_rtt" = "已連線至 %@ · %.1f ms";
+
+/* 角色衝突 */
+"conflict.message" = "%@ 目前也設為 %@。請將其中一台 Mac 切換為 %@ 以建立連線。";
+"conflict.switch_button" = "切換為 %@";
+
+/* 主 Mac 卡片 */
+"card.listen_title" = "收聽 %@ 的音訊";
+"card.listen_title_generic" = "收聽遠端 Mac 音訊";
+"card.original_sound_badge" = "無損直通";
+"card.original_sound_button" = "100% 原音";
+"card.output_device" = "輸出裝置";
+"card.options" = "選項";
+"card.mute_remote_speaker" = "靜音遠端 Mac 揚聲器";
+"card.remote_capture_device" = "遠端擷取裝置";
+"card.no_devices" = "找不到裝置";
+"card.select_after_connect" = "連線後可選擇";
+"card.system_default_device" = "系統預設裝置";
+"card.disconnected_device" = "已中斷的裝置";
+"card.mic_title" = "本機麥克風 → %@";
+"card.mic_title_generic" = "本機麥克風 → 遠端 Mac";
+"card.input_device" = "麥克風";
+"card.voice_processing" = "降噪與回音消除 (Voice Processing)";
+
+/* 遠端 Mac 代理卡片 */
+"agent.peer_row" = "主 Mac";
+"agent.connected" = "已連線";
+"agent.waiting" = "等待中";
+"agent.virtual_mic_row" = "虛擬麥克風";
+"agent.controlled_remotely" = "請在主 Mac 上進行控制。";
+
+/* 虛擬麥克風 */
+"vmic.ndbus_ready" = "NDBus Mic 已就緒";
+"vmic.ndbus_streaming" = "NDBus Mic 已就緒 · 接收中";
+"vmic.blackhole_ready" = "BlackHole 2ch 已就緒";
+"vmic.blackhole_streaming" = "BlackHole 2ch 已就緒 · 接收中";
+"vmic.missing" = "未安裝虛擬麥克風";
+"vmic.checking" = "正在檢查虛擬麥克風";
+"vmic.guide" = "遠端 Mac 未安裝虛擬麥克風。請重新執行 Install.command 或安裝 BlackHole 2ch。";
+
+/* 音訊串流摘要 */
+"quality.paused" = "已暫停。開啟開關即可立即恢復。";
+"quality.waiting_audio" = "RTT %.1f ms · 等待音訊";
+"quality.waiting_connection" = "等待連線";
+"quality.uncompressed" = "32-bit Float 無壓縮";
+"quality.passthrough" = "位元精確直通";
+"quality.rtt" = "RTT %.1f ms";
+"quality.underruns" = "欠載 %llu";
+"quality.mic_format" = "麥克風 %@ %dch";
+
+/* 緩衝預設 */
+"buffer.low_latency" = "超低延遲 (~4 ms)";
+"buffer.hifi_stable" = "穩定 Hi-Fi (~8 ms)";
+
+/* 進階設定 */
+"advanced.title" = "進階設定";
+"advanced.buffer" = "Hi-Fi 緩衝";
+"advanced.sample_rate_sync" = "自動比對取樣率";
+"advanced.sync_now" = "立即同步";
+"advanced.role" = "角色";
+"advanced.language" = "語言";
+"advanced.language_system" = "跟隨系統";
+"advanced.bridge_label" = "橋接器";
+"advanced.bridge_none" = "未偵測到 Thunderbolt 橋接器";
+"advanced.manual_ip" = "對方 IP";
+"advanced.manual_ip_placeholder" = "自動（Thunderbolt 橋接器）";
+"advanced.manual_ip_apply" = "套用";
+"advanced.launch_at_login" = "登入時自動啟動";
+"advanced.reconnect" = "立即重新連線";
+
+/* 頁尾與錯誤 */
+"footer.quit" = "結束 NDBus";
+"error.config_save_failed" = "無法儲存設定。變更僅在本次執行期間生效，重新啟動後將恢復原值。";
+"error.launchd_deferred" = "無法立即向 launchd 註冊，將於下次登入時生效。";
+"error.launch_at_login_failed" = "無法更新登入啟動設定：%@";
+
+/* 設定指南 */
+"setup.window_title" = "NDBus 設定指南";
+"setup.subtitle" = "在每台 Mac 上依序完成以下步驟，即可開始共享 Hi-Fi 音訊。";
+"setup.open_button" = "設定指南";
+"setup.step1_title" = "1. 選擇此 Mac 的角色";
+"setup.role_controller_desc" = "透過你的 DAC／揚聲器播放遠端 Mac 音訊並傳送麥克風。";
+"setup.role_agent_desc" = "傳送此 Mac 的系統音訊，並透過虛擬麥克風接收麥克風輸入。";
+"setup.step2_title" = "2. 連接 Thunderbolt 連接線";
+"setup.bridge_ready" = "已偵測到 Thunderbolt 橋接器 (%@)";
+"setup.bridge_waiting" = "未偵測到 Thunderbolt 橋接器。請使用 Thunderbolt 3/4/5 連接線（僅充電的 USB-C 線無法使用）。";
+"setup.open_network_settings" = "開啟網路設定";
+"setup.step3_title" = "3. 允許 macOS 權限";
+"setup.perm_controller_desc" = "系統提示時請允許「區域網路」與「麥克風」權限。";
+"setup.perm_agent_desc" = "系統提示時請允許「區域網路」與「系統音訊錄製」權限。";
+"setup.open_local_network" = "區域網路";
+"setup.open_microphone" = "麥克風";
+"setup.open_audio_recording" = "系統音訊錄製";
+"setup.step4_title" = "4. 虛擬麥克風";
+"setup.vmic_not_needed" = "主 Mac 不需安裝，僅需在遠端 Mac 上安裝虛擬麥克風。";
+"setup.vmic_ready_desc" = "虛擬麥克風已就緒。請在「系統設定 → 聲音 → 輸入」（或通話 App）中選取它。";
+"setup.vmic_install_desc" = "安裝內建虛擬麥克風驅動程式即可在此 Mac 上使用主 Mac 的麥克風，無須第三方軟體。";
+"setup.vmic_install_button" = "安裝 NDBus Mic";
+"setup.vmic_installing" = "安裝中...";
+"setup.vmic_blackhole_note" = "選用備援：若已安裝 BlackHole 2ch，系統也會自動偵測。";
+"setup.open_sound_settings" = "開啟聲音設定";
+"setup.done_button" = "完成";
+"setup.driver_installed" = "NDBus Mic 已安裝！若聲音設定中未顯示，請重新啟動 Mac。";
+"setup.driver_missing_bundle" = "App 內找不到內建驅動程式。請執行 Install.command 或重新建置 App。";
+"setup.driver_invalid_signature" = "驅動程式程式碼簽章驗證失敗。";
+"setup.driver_install_failed" = "驅動程式安裝失敗：%@";
+"panel.bridge_missing_hint" = "未偵測到 Thunderbolt 連接線。請開啟設定指南查看說明。";
