@@ -205,8 +205,20 @@ enum PreviewScene: String, CaseIterable {
     var advancedOpen: Bool { self == .controllerOffSettings || self == .controllerAdvancedScroll }
     var signalPathExpanded: Bool { self == .signalPath }
     var isHUDOnly: Bool { self == .hudBitExact || self == .hudProcessed }
-    var scrollableInPreview: Bool { self == .controllerAdvancedScroll }
-    var maxPanelHeightOverride: CGFloat? { self == .controllerAdvancedScroll ? 760 : nil }
+    var scrollableInPreview: Bool {
+        switch self {
+        case .controllerOn, .controllerOnDark, .controllerAdvancedScroll, .agent: true
+        default: false
+        }
+    }
+
+    var maxPanelHeightOverride: CGFloat? {
+        switch self {
+        case .controllerAdvancedScroll: 760
+        case .controllerOn, .controllerOnDark, .agent: PanelScrollLayout.maxPanelHeight(screenVisibleHeight: 1410)
+        default: nil
+        }
+    }
 }
 
 private struct PreviewCanvas: View {

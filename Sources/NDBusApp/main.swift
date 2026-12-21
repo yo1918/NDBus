@@ -1,35 +1,62 @@
 import AppKit
-import SwiftUI
 import NDBusCore
 
-/// Menu bar app entry point (runs as an accessory app with no Dock icon).
-struct NDBusMenuBarApp: App {
-    @State private var model: AppModel
+/// Native AppKit application delegate for NDBus (runs as an accessory menu bar app with no Dock icon).
+@MainActor
+final class NDBusAppDelegate: NSObject, NSApplicationDelegate {
+    private var model: AppModel?
 
-    init() {
-        NSApplication.shared.setActivationPolicy(.accessory)
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+        installStandardMainMenu()
+
         let model = AppModel.live()
         model.onOpenSetupGuide = { [weak model] in
             guard let model else { return }
+            MenuBarPanelController.shared.close()
             SetupWindowController.shared.show(model: model)
         }
+        self.model = model
         model.start()
-        _model = State(initialValue: model)
-        DispatchQueue.main.async {
-            MiniHUDWindowController.shared.attach(model: model)
-            if model.shouldAutoShowSetupGuide {
-                SetupWindowController.shared.show(model: model)
-            }
+
+        MenuBarPanelController.shared.attach(model: model)
+        MiniHUDWindowController.shared.attach(model: model)
+        if model.shouldAutoShowSetupGuide {
+            SetupWindowController.shared.show(model: model)
         }
     }
 
-    var body: some Scene {
-        MenuBarExtra {
-            PanelView(model: model)
-        } label: {
-            MenuBarLabel(status: model.snapshot.menuBar)
-        }
-        .menuBarExtraStyle(.window)
+    func applicationWillTerminate(_ notification: Notification) {
+        MenuBarPanelController.shared.detach()
+        MiniHUDWindowController.shared.detach()
+        model?.engine?.stop()
+    }
+
+    /// Installs standard App (`Cmd+Q`) and Edit (`Cmd+X/C/V/A`) menus so text fields (e.g. manual peer IP)
+    /// support copy/paste and `Cmd+Q` quits cleanly in an accessory app without SwiftUI `MenuBarExtra`.
+    private func installStandardMainMenu() {
+        let mainMenu = NSMenu()
+
+        let appMenuItem = NSMenuItem()
+        let appMenu = NSMenu(title: NDBusAppInfo.name)
+        appMenu.addItem(
+            withTitle: "Quit \(NDBusAppInfo.name)",
+            action: #selector(NSApplication.terminate(_:)),
+            keyEquivalent: "q"
+        )
+        appMenuItem.submenu = appMenu
+        mainMenu.addItem(appMenuItem)
+
+        let editMenuItem = NSMenuItem()
+        let editMenu = NSMenu(title: "Edit")
+        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenuItem.submenu = editMenu
+        mainMenu.addItem(editMenuItem)
+
+        NSApp.mainMenu = mainMenu
     }
 }
 
@@ -80,5 +107,10 @@ func runCommandLine(_ args: [String]) -> Bool {
 }
 
 if !runCommandLine(Array(CommandLine.arguments.dropFirst())) {
-    NDBusMenuBarApp.main()
+    let app = NSApplication.shared
+    let delegate = NDBusAppDelegate()
+    app.delegate = delegate
+    withExtendedLifetime(delegate) {
+        app.run()
+    }
 }

@@ -23,23 +23,200 @@ enum PanelScrollLayout {
 }
 
 private struct PanelHeaderHeightKey: PreferenceKey {
-    static let defaultValue: CGFloat = 56
+    static let defaultValue: CGFloat = 60
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = nextValue()
     }
 }
 
 private struct PanelFooterHeightKey: PreferenceKey {
-    static let defaultValue: CGFloat = 76
+    static let defaultValue: CGFloat = 72
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = nextValue()
     }
 }
 
-private struct PanelBodyHeightKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
+/// Top-left flipped document container so `NSScrollView` anchors content at the top edge.
+private final class FlippedDocumentView: NSView {
+    override var isFlipped: Bool { true }
+}
+
+/// Native AppKit scroll view hosting a SwiftUI subtree with synchronous Pass-0 height measurement.
+@MainActor
+private final class AdaptiveScrollNSScrollView: NSScrollView {
+    let documentContainer = FlippedDocumentView()
+    let hostingView: NSHostingView<AnyView>
+
+    private var lastMeasuredHeight: CGFloat = -1
+    private var lastMaxHeight: CGFloat = -1
+    private var lastWidth: CGFloat = -1
+    private var lastScrollToBottomToken: Int = 0
+
+    init(rootView: AnyView, width: CGFloat) {
+        self.hostingView = NSHostingView(rootView: rootView)
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 1))
+
+        drawsBackground = false
+        contentView.drawsBackground = false
+        borderType = .noBorder
+        scrollerStyle = .overlay
+        scrollerKnobStyle = .light
+        autohidesScrollers = true
+        hasHorizontalScroller = false
+        hasVerticalScroller = false
+        verticalScrollElasticity = .none
+        horizontalScrollElasticity = .none
+
+        hostingView.translatesAutoresizingMaskIntoConstraints = true
+        documentContainer.addSubview(hostingView)
+        documentView = documentContainer
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func setRootView(_ view: AnyView) {
+        hostingView.rootView = view
+    }
+
+    /// Synchronously measures natural height of the hosted SwiftUI content at `width` (never returns 0 on Pass 0).
+    func measureContentHeight(width: CGFloat) -> CGFloat {
+        if abs(hostingView.frame.width - width) > 0.5 {
+            hostingView.frame.size.width = width
+        }
+        let measured = ceil(hostingView.fittingSize.height)
+        return max(1, measured)
+    }
+
+    /// Applies updated document geometry and scroll state only when height/maxHeight/width actually changed
+    /// (preventing layout thrashing during 15 Hz peak meter updates).
+    func applyLayoutIfNeeded(
+        width: CGFloat,
+        maxHeight: CGFloat,
+        scrollToBottomToken: Int,
+        onMetricsChange: @escaping @MainActor (_ measuredHeight: CGFloat, _ isOverflowing: Bool) -> Void
+    ) {
+        let measured = measureContentHeight(width: width)
+        let resolved = PanelScrollLayout.resolvedBodyHeight(contentHeight: measured, maxBodyHeight: maxHeight)
+        let visibleHeight = resolved.height
+        let isOverflowing = resolved.isOverflowing
+
+        let geometryChanged = abs(measured - lastMeasuredHeight) > 0.5
+            || abs(maxHeight - lastMaxHeight) > 0.5
+            || abs(width - lastWidth) > 0.5
+
+        if geometryChanged {
+            let previousScrollY = contentView.bounds.origin.y
+            lastMeasuredHeight = measured
+            lastMaxHeight = maxHeight
+            lastWidth = width
+
+            documentContainer.frame = NSRect(x: 0, y: 0, width: width, height: measured)
+            hostingView.frame = NSRect(x: 0, y: 0, width: width, height: measured)
+
+            hasVerticalScroller = isOverflowing
+            verticalScrollElasticity = isOverflowing ? .automatic : .none
+
+            let maxScrollY = max(0, measured - visibleHeight)
+            let clampedY = min(max(0, previousScrollY), maxScrollY)
+            if abs(contentView.bounds.origin.y - clampedY) > 0.5 {
+                contentView.scroll(to: NSPoint(x: 0, y: clampedY))
+                reflectScrolledClipView(contentView)
+            }
+
+            invalidateIntrinsicContentSize()
+            DispatchQueue.main.async {
+                onMetricsChange(measured, isOverflowing)
+            }
+        }
+
+        if scrollToBottomToken != lastScrollToBottomToken {
+            lastScrollToBottomToken = scrollToBottomToken
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) { [weak self] in
+                guard let self else { return }
+                let latestMeasured = self.measureContentHeight(width: width)
+                let latestVisible = min(latestMeasured, maxHeight)
+                let targetY = max(0, latestMeasured - latestVisible)
+                guard targetY > 1 else { return }
+                NSAnimationContext.runAnimationGroup { ctx in
+                    ctx.duration = 0.22
+                    ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                    self.contentView.animator().setBoundsOrigin(NSPoint(x: 0, y: targetY))
+                } completionHandler: { [weak self] in
+                    Task { @MainActor in
+                        guard let self else { return }
+                        self.reflectScrolledClipView(self.contentView)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Single-pass synchronous scroll container that resolves exact content height on Pass 0
+/// and only enables scrolling when content exceeds `maxHeight`.
+@MainActor
+private struct AdaptiveScrollContainer<Content: View>: NSViewRepresentable {
+    let width: CGFloat
+    let maxHeight: CGFloat
+    let scrollToBottomToken: Int
+    let onMetricsChange: @MainActor (_ measuredHeight: CGFloat, _ isOverflowing: Bool) -> Void
+    let content: Content
+
+    @Environment(\.controlActiveState) private var controlActiveState
+
+    init(
+        width: CGFloat,
+        maxHeight: CGFloat,
+        scrollToBottomToken: Int,
+        onMetricsChange: @escaping @MainActor (_ measuredHeight: CGFloat, _ isOverflowing: Bool) -> Void,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.width = width
+        self.maxHeight = maxHeight
+        self.scrollToBottomToken = scrollToBottomToken
+        self.onMetricsChange = onMetricsChange
+        self.content = content()
+    }
+
+    private var wrappedContent: AnyView {
+        AnyView(
+            content
+                .frame(width: width, alignment: .topLeading)
+                .fixedSize(horizontal: false, vertical: true)
+                .preferredColorScheme(.dark)
+                .environment(\.controlActiveState, controlActiveState)
+        )
+    }
+
+    func makeNSView(context: Context) -> AdaptiveScrollNSScrollView {
+        let scrollView = AdaptiveScrollNSScrollView(rootView: wrappedContent, width: width)
+        scrollView.applyLayoutIfNeeded(
+            width: width,
+            maxHeight: maxHeight,
+            scrollToBottomToken: scrollToBottomToken,
+            onMetricsChange: onMetricsChange
+        )
+        return scrollView
+    }
+
+    func updateNSView(_ nsView: AdaptiveScrollNSScrollView, context: Context) {
+        nsView.setRootView(wrappedContent)
+        nsView.applyLayoutIfNeeded(
+            width: width,
+            maxHeight: maxHeight,
+            scrollToBottomToken: scrollToBottomToken,
+            onMetricsChange: onMetricsChange
+        )
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: AdaptiveScrollNSScrollView, context: Context) -> CGSize? {
+        nsView.setRootView(wrappedContent)
+        let measured = nsView.measureContentHeight(width: width)
+        let resolved = PanelScrollLayout.resolvedBodyHeight(contentHeight: measured, maxBodyHeight: maxHeight)
+        return CGSize(width: width, height: resolved.height)
     }
 }
 
@@ -113,7 +290,6 @@ private struct WindowScreenObserver: NSViewRepresentable {
 
     func updateNSView(_ nsView: ObservingView, context: Context) {
         nsView.onScreenHeightChange = onScreenHeightChange
-        nsView.reportCurrentHeight()
     }
 
     static func dismantleNSView(_ nsView: ObservingView, coordinator: ()) {
@@ -136,18 +312,23 @@ struct MenuBarLabel: View {
 
 /// Full Obsidian Velvet Black Glass menu bar popover for both Main Mac (controller) and Remote Mac (agent) roles.
 struct PanelView: View {
+    static let panelWidth: CGFloat = 392
+
     let model: AppModel
     private let scrollable: Bool
     private let maxPanelHeightOverride: CGFloat?
+    private let onPreferredSizeChange: ((CGSize) -> Void)?
 
     @State private var advancedOpen: Bool
     @State private var optionsOpen: Bool
     @State private var signalPathExpanded: Bool
     @State private var manualHostDraft: String = ""
     @State private var screenVisibleHeight: CGFloat = NSScreen.main?.visibleFrame.height ?? 900
-    @State private var headerHeight: CGFloat = 56
-    @State private var footerHeight: CGFloat = 76
-    @State private var bodyContentHeight: CGFloat = 0
+    @State private var headerHeight: CGFloat = 60
+    @State private var footerHeight: CGFloat = 72
+    @State private var isOverflowing: Bool = false
+    @State private var lastMeasuredBodyHeight: CGFloat = 0
+    @State private var scrollToBottomToken: Int = 0
 
     init(
         model: AppModel,
@@ -155,11 +336,13 @@ struct PanelView: View {
         optionsOpen: Bool = false,
         signalPathExpanded: Bool = false,
         scrollable: Bool = true,
-        maxPanelHeightOverride: CGFloat? = nil
+        maxPanelHeightOverride: CGFloat? = nil,
+        onPreferredSizeChange: ((CGSize) -> Void)? = nil
     ) {
         self.model = model
         self.scrollable = scrollable
         self.maxPanelHeightOverride = maxPanelHeightOverride
+        self.onPreferredSizeChange = onPreferredSizeChange
         _advancedOpen = State(initialValue: advancedOpen)
         _optionsOpen = State(initialValue: optionsOpen)
         _signalPathExpanded = State(initialValue: signalPathExpanded)
@@ -173,11 +356,7 @@ struct PanelView: View {
             headerHeight: headerHeight,
             footerHeight: footerHeight
         )
-        let resolved = PanelScrollLayout.resolvedBodyHeight(
-            contentHeight: bodyContentHeight,
-            maxBodyHeight: maxBodyHeight
-        )
-        let isOverflowing = scrollable && bodyContentHeight > 0 && resolved.isOverflowing
+        let showDividers = scrollable && isOverflowing
 
         VStack(alignment: .leading, spacing: 0) {
             // Fixed Header
@@ -191,61 +370,54 @@ struct PanelView: View {
                     }
                 )
 
-            if isOverflowing {
+            if showDividers {
                 Rectangle()
                     .fill(Color.white.opacity(0.08))
                     .frame(height: 1)
             }
 
-            // Adaptive Scrollable (or Full-Height) Body
+            // Single-Pass Synchronous Scrollable (or Full-Height) Body
             if scrollable {
-                ScrollViewReader { scrollProxy in
-                    ScrollView(.vertical, showsIndicators: isOverflowing) {
-                        bodyContent(s)
-                            .padding(.horizontal, 16)
-                            .padding(.top, isOverflowing ? 8 : 0)
-                            .padding(.bottom, isOverflowing ? 10 : 0)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .background(
-                                GeometryReader { geo in
-                                    Color.clear.preference(key: PanelBodyHeightKey.self, value: geo.size.height)
-                                }
-                            )
-                    }
-                    .frame(height: bodyContentHeight > 0 ? resolved.height : nil)
-                    .frame(maxHeight: maxBodyHeight)
-                    .onChange(of: advancedOpen) { _, isOpen in
-                        guard isOpen else { return }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
-                            withAnimation(.easeInOut(duration: 0.22)) {
-                                scrollProxy.scrollTo("advanced-section", anchor: .bottom)
-                            }
+                AdaptiveScrollContainer(
+                    width: Self.panelWidth,
+                    maxHeight: maxBodyHeight,
+                    scrollToBottomToken: scrollToBottomToken,
+                    onMetricsChange: { measuredBody, overflowing in
+                        if isOverflowing != overflowing {
+                            isOverflowing = overflowing
                         }
-                    }
-                    .onChange(of: optionsOpen) { _, isOpen in
-                        guard isOpen else { return }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
-                            withAnimation(.easeInOut(duration: 0.22)) {
-                                scrollProxy.scrollTo("listen-options-section", anchor: .bottom)
-                            }
+                        if abs(lastMeasuredBodyHeight - measuredBody) > 0.5 {
+                            lastMeasuredBodyHeight = measuredBody
                         }
+                        notifyPreferredSize(maxBodyHeight: maxBodyHeight, measuredBody: measuredBody, overflowing: overflowing)
                     }
+                ) {
+                    bodyContent(s)
+                        .padding(.horizontal, 16)
+                        .padding(.top, showDividers ? 8 : 0)
+                        .padding(.bottom, showDividers ? 10 : 0)
+                }
+                .onChange(of: advancedOpen) { _, isOpen in
+                    if isOpen { scrollToBottomToken &+= 1 }
+                }
+                .onChange(of: optionsOpen) { _, isOpen in
+                    if isOpen { scrollToBottomToken &+= 1 }
                 }
             } else {
                 bodyContent(s)
                     .padding(.horizontal, 16)
             }
 
-            if isOverflowing {
+            if showDividers {
                 Rectangle()
                     .fill(Color.white.opacity(0.08))
                     .frame(height: 1)
             }
 
             // Fixed Footer
-            footer(s, showTopDivider: !isOverflowing)
+            footer(s, showTopDivider: !showDividers)
                 .padding(.horizontal, 16)
-                .padding(.top, isOverflowing ? 8 : 12)
+                .padding(.top, showDividers ? 8 : 12)
                 .padding(.bottom, 16)
                 .background(
                     GeometryReader { geo in
@@ -253,7 +425,7 @@ struct PanelView: View {
                     }
                 )
         }
-        .frame(width: 392)
+        .frame(width: Self.panelWidth)
         .background(ObsidianShellBackground(cornerRadius: 16))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .background {
@@ -268,16 +440,13 @@ struct PanelView: View {
         .onPreferenceChange(PanelHeaderHeightKey.self) { newValue in
             if newValue > 0, abs(newValue - headerHeight) > 0.5 {
                 headerHeight = newValue
+                notifyPreferredSize(maxBodyHeight: maxBodyHeight, measuredBody: lastMeasuredBodyHeight, overflowing: isOverflowing)
             }
         }
         .onPreferenceChange(PanelFooterHeightKey.self) { newValue in
             if newValue > 0, abs(newValue - footerHeight) > 0.5 {
                 footerHeight = newValue
-            }
-        }
-        .onPreferenceChange(PanelBodyHeightKey.self) { newValue in
-            if newValue > 0, abs(newValue - bodyContentHeight) > 0.5 {
-                bodyContentHeight = newValue
+                notifyPreferredSize(maxBodyHeight: maxBodyHeight, measuredBody: lastMeasuredBodyHeight, overflowing: isOverflowing)
             }
         }
         .preferredColorScheme(.dark)
@@ -297,6 +466,14 @@ struct PanelView: View {
             }
         }
         .onChange(of: s.connected) { model.refresh() }
+    }
+
+    private func notifyPreferredSize(maxBodyHeight: CGFloat, measuredBody: CGFloat, overflowing: Bool) {
+        guard let onPreferredSizeChange, measuredBody > 0 else { return }
+        let resolvedBody = PanelScrollLayout.resolvedBodyHeight(contentHeight: measuredBody, maxBodyHeight: maxBodyHeight).height
+        let dividerAllowance: CGFloat = overflowing ? 2 : 0
+        let totalHeight = ceil(headerHeight + resolvedBody + footerHeight + dividerAllowance)
+        onPreferredSizeChange(CGSize(width: Self.panelWidth, height: totalHeight))
     }
 
     @ViewBuilder
