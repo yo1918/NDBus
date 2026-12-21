@@ -51,6 +51,16 @@ struct MiniHUDView: View {
                 overridePhase: overridePhase
             )
         )
+        .overlay(alignment: .top) {
+            if hudMode == .pinned {
+                Capsule()
+                    .fill(Color.white.opacity(0.28))
+                    .frame(width: 24, height: 2.5)
+                    .padding(.top, 5)
+                    .opacity(isHovering ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
+        }
         .preferredColorScheme(.dark)
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.15)) {
@@ -269,11 +279,128 @@ private struct LiveMiniHUDHostView: View {
     }
 }
 
-// MARK: - Non-Activating Floating NSPanel
+// MARK: - HUD Window Geometry & Multi-Monitor Clamping
+
+enum HUDWindowPosition {
+    static let pinnedOriginXKey = "ndbus.hud.pinnedOriginX"
+    static let pinnedOriginYKey = "ndbus.hud.pinnedOriginY"
+    static let closeZoneSize: CGFloat = 44
+    static let minVisibleWidth: CGFloat = 60
+    static let minVisibleHeight: CGFloat = 40
+
+    /// Excludes the top-right 44×44 corner (AppKit bottom-left origin) so clicking the `×` unpin button works reliably.
+    static func isInCloseButtonZone(locationInWindow: NSPoint, panelSize: CGSize) -> Bool {
+        locationInWindow.x >= panelSize.width - closeZoneSize
+            && locationInWindow.y >= panelSize.height - closeZoneSize
+    }
+
+    /// Clamps a panel origin against the nearest screen `visibleFrame` (supporting multi-monitor negative coordinates)
+    /// while guaranteeing at least 60pt horizontally and 40pt vertically remain visible below the menu bar.
+    static func clampedOrigin(_ origin: NSPoint, panelSize: CGSize, visibleFrames: [NSRect]) -> NSPoint {
+        guard !visibleFrames.isEmpty else { return origin }
+
+        let center = NSPoint(
+            x: origin.x + panelSize.width * 0.5,
+            y: origin.y + panelSize.height * 0.5
+        )
+        let target = visibleFrames.min { a, b in
+            squaredDistance(from: center, to: a) < squaredDistance(from: center, to: b)
+        } ?? visibleFrames[0]
+
+        let visibleW = min(minVisibleWidth, panelSize.width)
+        let visibleH = min(minVisibleHeight, panelSize.height)
+
+        let minX = target.minX + visibleW - panelSize.width
+        let maxX = target.maxX - visibleW
+        let clampedX = minX <= maxX ? min(max(origin.x, minX), maxX) : target.minX
+
+        let minY = target.minY + visibleH - panelSize.height
+        let maxY = target.maxY - panelSize.height
+        let clampedY = minY <= maxY ? min(max(origin.y, minY), maxY) : target.minY
+
+        return NSPoint(x: clampedX, y: clampedY)
+    }
+
+    private static func squaredDistance(from point: NSPoint, to rect: NSRect) -> CGFloat {
+        let clampedX = min(max(point.x, rect.minX), rect.maxX)
+        let clampedY = min(max(point.y, rect.minY), rect.maxY)
+        let dx = point.x - clampedX
+        let dy = point.y - clampedY
+        return dx * dx + dy * dy
+    }
+}
+
+// MARK: - Non-Activating Floating NSPanel with Explicit Focus-Free Drag
 
 private final class NonActivatingHUDPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+
+    var allowsDrag = false
+    var onDidFinishDrag: ((NSPoint) -> Void)?
+
+    private var dragStartMouse: NSPoint?
+    private var dragStartOrigin: NSPoint?
+
+    func beginDrag(startMouse: NSPoint) {
+        dragStartMouse = startMouse
+        dragStartOrigin = frame.origin
+    }
+
+    func updateDrag(currentMouse: NSPoint) {
+        guard let startMouse = dragStartMouse, let startOrigin = dragStartOrigin else { return }
+        let dx = currentMouse.x - startMouse.x
+        let dy = currentMouse.y - startMouse.y
+        setFrameOrigin(NSPoint(x: startOrigin.x + dx, y: startOrigin.y + dy))
+    }
+
+    @discardableResult
+    func endDrag(visibleFrames: [NSRect]) -> NSPoint {
+        let clamped = HUDWindowPosition.clampedOrigin(
+            frame.origin,
+            panelSize: frame.size,
+            visibleFrames: visibleFrames
+        )
+        setFrameOrigin(clamped)
+        dragStartMouse = nil
+        dragStartOrigin = nil
+        return clamped
+    }
+
+    override func sendEvent(_ event: NSEvent) {
+        if allowsDrag,
+           event.type == .leftMouseDown,
+           !HUDWindowPosition.isInCloseButtonZone(locationInWindow: event.locationInWindow, panelSize: frame.size) {
+            beginDrag(startMouse: NSEvent.mouseLocation)
+            NSCursor.closedHand.push()
+            defer { NSCursor.pop() }
+
+            trackEvents(
+                matching: [.leftMouseDragged, .leftMouseUp],
+                timeout: .greatestFiniteMagnitude,
+                mode: .eventTracking
+            ) { [weak self] tracked, stop in
+                guard let self, let tracked else {
+                    stop.pointee = true
+                    return
+                }
+                switch tracked.type {
+                case .leftMouseDragged:
+                    self.updateDrag(currentMouse: NSEvent.mouseLocation)
+                case .leftMouseUp:
+                    stop.pointee = true
+                default:
+                    break
+                }
+            }
+
+            let visibleFrames = NSScreen.screens.map(\.visibleFrame)
+            let finalOrigin = endDrag(visibleFrames: visibleFrames)
+            onDidFinishDrag?(finalOrigin)
+            return
+        }
+        super.sendEvent(event)
+    }
 }
 
 /// Manages the floating dark-glass DAC Mini HUD across `.off`, `.autoToast`, and `.pinned` modes
@@ -282,6 +409,7 @@ private final class NonActivatingHUDPanel: NSPanel {
 final class MiniHUDWindowController {
     static let shared = MiniHUDWindowController()
 
+    private let defaults: UserDefaults
     private weak var model: AppModel?
     private var panel: NonActivatingHUDPanel?
     private var hasPositionedPinned = false
@@ -293,7 +421,40 @@ final class MiniHUDWindowController {
     private var lastSampleRate: Double?
     private var hadBitExactCRC = false
 
-    private init() {}
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    // Internal test hooks
+    var panelOriginForTesting: NSPoint? { panel?.frame.origin }
+    var panelAllowsDragForTesting: Bool { panel?.allowsDrag == true }
+    var isPanelVisibleForTesting: Bool { panel?.isVisible == true }
+
+    @discardableResult
+    func simulateDragForTesting(from start: NSPoint, to end: NSPoint, visibleFrames: [NSRect]) -> NSPoint? {
+        guard let panel, panel.allowsDrag else { return nil }
+        panel.beginDrag(startMouse: start)
+        panel.updateDrag(currentMouse: end)
+        let finalOrigin = panel.endDrag(visibleFrames: visibleFrames)
+        panel.onDidFinishDrag?(finalOrigin)
+        return finalOrigin
+    }
+
+    private func loadSavedPinnedOrigin() -> NSPoint? {
+        guard defaults.object(forKey: HUDWindowPosition.pinnedOriginXKey) != nil,
+              defaults.object(forKey: HUDWindowPosition.pinnedOriginYKey) != nil else {
+            return nil
+        }
+        let x = defaults.double(forKey: HUDWindowPosition.pinnedOriginXKey)
+        let y = defaults.double(forKey: HUDWindowPosition.pinnedOriginYKey)
+        guard x.isFinite, y.isFinite else { return nil }
+        return NSPoint(x: x, y: y)
+    }
+
+    private func savePinnedOrigin(_ origin: NSPoint) {
+        defaults.set(Double(origin.x), forKey: HUDWindowPosition.pinnedOriginXKey)
+        defaults.set(Double(origin.y), forKey: HUDWindowPosition.pinnedOriginYKey)
+    }
 
     func attach(model: AppModel) {
         self.model = model
@@ -463,17 +624,24 @@ final class MiniHUDWindowController {
         if fitSize.width > 0, fitSize.height > 0 {
             panel.setContentSize(fitSize)
         }
+        panel.onDidFinishDrag = { [weak self] origin in
+            self?.savePinnedOrigin(origin)
+        }
         self.panel = panel
         return panel
     }
 
-    private func positionTopRight(_ panel: NSPanel) {
+    private func syncContentSize(_ panel: NSPanel) {
         if let effectView = panel.contentView, let host = effectView.subviews.first {
             let fit = host.fittingSize
             if fit.width > 0, fit.height > 0 {
                 panel.setContentSize(fit)
             }
         }
+    }
+
+    private func positionTopRight(_ panel: NSPanel) {
+        syncContentSize(panel)
         let screen = NSScreen.main ?? NSScreen.screens.first
         let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let size = panel.frame.size
@@ -488,11 +656,25 @@ final class MiniHUDWindowController {
         guard let panel = ensurePanel() else { return }
         visibilityGeneration &+= 1
         panel.ignoresMouseEvents = false
+        panel.allowsDrag = true
+        panel.isMovable = true
         panel.isMovableByWindowBackground = true
-        if !hasPositionedPinned {
+
+        syncContentSize(panel)
+        if let savedOrigin = loadSavedPinnedOrigin() {
+            let visibleFrames = NSScreen.screens.map(\.visibleFrame)
+            let clamped = HUDWindowPosition.clampedOrigin(
+                savedOrigin,
+                panelSize: panel.frame.size,
+                visibleFrames: visibleFrames
+            )
+            panel.setFrameOrigin(clamped)
+            hasPositionedPinned = true
+        } else if !hasPositionedPinned {
             positionTopRight(panel)
             hasPositionedPinned = true
         }
+
         model?.setHUDVisible(true)
         if !panel.isVisible || panel.alphaValue < 0.99 {
             panel.orderFrontRegardless()
@@ -511,6 +693,7 @@ final class MiniHUDWindowController {
         toastHideTask = nil
 
         panel.ignoresMouseEvents = true
+        panel.allowsDrag = false
         panel.isMovableByWindowBackground = false
         positionTopRight(panel)
         model?.setHUDVisible(true)
@@ -540,6 +723,8 @@ final class MiniHUDWindowController {
             model?.setHUDVisible(false)
             return
         }
+        panel.allowsDrag = false
+        panel.ignoresMouseEvents = true
         if !animated {
             panel.alphaValue = 0
             panel.orderOut(nil)

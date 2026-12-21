@@ -3,6 +3,8 @@ import CoreGraphics
 import ImageIO
 import SwiftUI
 import XCTest
+import NDBusCore
+import NDBusVirtualMic
 @testable import NDBusApp
 
 final class AppSmokeTests: XCTestCase {
@@ -298,5 +300,127 @@ final class AppSmokeTests: XCTestCase {
         XCTAssertEqual(f0?.pixelsHigh, 16)
         XCTAssertEqual(f3?.pixelsWide, 24)
         XCTAssertEqual(f3?.pixelsHigh, 16)
+    }
+
+    func testHUDWindowPositionCloseButtonZoneDetectsTopRightCornerOnly() {
+        let size = CGSize(width: 304, height: 186)
+
+        // Top-right 44×44 corner -> true
+        XCTAssertTrue(HUDWindowPosition.isInCloseButtonZone(locationInWindow: NSPoint(x: 280, y: 162), panelSize: size))
+        XCTAssertTrue(HUDWindowPosition.isInCloseButtonZone(locationInWindow: NSPoint(x: 260, y: 142), panelSize: size))
+        XCTAssertTrue(HUDWindowPosition.isInCloseButtonZone(locationInWindow: NSPoint(x: 304, y: 186), panelSize: size))
+
+        // Center, left, bottom, and just outside the 44×44 corner -> false
+        XCTAssertFalse(HUDWindowPosition.isInCloseButtonZone(locationInWindow: NSPoint(x: 152, y: 93), panelSize: size))
+        XCTAssertFalse(HUDWindowPosition.isInCloseButtonZone(locationInWindow: NSPoint(x: 24, y: 168), panelSize: size))
+        XCTAssertFalse(HUDWindowPosition.isInCloseButtonZone(locationInWindow: NSPoint(x: 280, y: 24), panelSize: size))
+        XCTAssertFalse(HUDWindowPosition.isInCloseButtonZone(locationInWindow: NSPoint(x: 259, y: 160), panelSize: size))
+        XCTAssertFalse(HUDWindowPosition.isInCloseButtonZone(locationInWindow: NSPoint(x: 280, y: 141), panelSize: size))
+    }
+
+    func testHUDWindowPositionClampedOriginSupportsMultiMonitorAndClampsOffscreen() {
+        let panelSize = CGSize(width: 304, height: 186)
+        let primary = NSRect(x: 0, y: 0, width: 2560, height: 1410)
+        let leftSecondary = NSRect(x: -2560, y: 0, width: 2560, height: 1440)
+        let screens = [primary, leftSecondary]
+
+        // Valid coordinates on negative-X secondary monitor stay exact
+        let secondaryPos = NSPoint(x: -1400, y: 620)
+        let clampedSecondary = HUDWindowPosition.clampedOrigin(secondaryPos, panelSize: panelSize, visibleFrames: screens)
+        XCTAssertEqual(clampedSecondary.x, secondaryPos.x, accuracy: 0.5)
+        XCTAssertEqual(clampedSecondary.y, secondaryPos.y, accuracy: 0.5)
+
+        // Far off-screen to the left of secondary monitor clamps keeping >= 60pt horizontally visible
+        let farLeft = HUDWindowPosition.clampedOrigin(NSPoint(x: -4000, y: 500), panelSize: panelSize, visibleFrames: screens)
+        XCTAssertEqual(farLeft.x, leftSecondary.minX + 60 - panelSize.width, accuracy: 0.5)
+        XCTAssertEqual(farLeft.y, 500, accuracy: 0.5)
+
+        // Above the menu bar on primary monitor clamps below visibleFrame.maxY
+        let aboveMenuBar = HUDWindowPosition.clampedOrigin(NSPoint(x: 900, y: 2000), panelSize: panelSize, visibleFrames: screens)
+        XCTAssertEqual(aboveMenuBar.x, 900, accuracy: 0.5)
+        XCTAssertEqual(aboveMenuBar.y, primary.maxY - panelSize.height, accuracy: 0.5)
+
+        // Far below the bottom edge clamps keeping >= 40pt vertically visible
+        let farBottom = HUDWindowPosition.clampedOrigin(NSPoint(x: 900, y: -600), panelSize: panelSize, visibleFrames: screens)
+        XCTAssertEqual(farBottom.y, primary.minY + 40 - panelSize.height, accuracy: 0.5)
+
+        // Far right clamps keeping >= 60pt horizontally visible
+        let farRight = HUDWindowPosition.clampedOrigin(NSPoint(x: 4000, y: 500), panelSize: panelSize, visibleFrames: screens)
+        XCTAssertEqual(farRight.x, primary.maxX - 60, accuracy: 0.5)
+    }
+
+    @MainActor
+    func testMiniHUDWindowControllerDragPersistsAndRestoresAcrossModeToggleAndRelaunch() throws {
+        _ = NSApplication.shared
+
+        let suiteName = "com.ndbus.tests.hud.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ndbus-hud-test-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let store = NDBusConfigStore(fileURL: dir.appendingPathComponent("config.json"))
+        var deps = NDBusEngineDependencies(configStore: store)
+        deps.enableDiscovery = false
+        deps.observeSystem = false
+        deps.bridgeProvider = { nil }
+        deps.listDevices = { [] }
+        deps.ports = .init(control: 49_210, pcmRemoteOutputToLocal: 49_211, pcmLocalMicToRemote: 49_212, discovery: 49_213)
+        let agent = FileLaunchAgent(plistURL: dir.appendingPathComponent("a.plist"), appPath: "/Applications/NDBus.app")
+        let noMic = VirtualMicSinkState(backend: "none", isReady: false, isStreaming: false, format: nil, detail: "")
+        let model = AppModel(engine: NDBusEngine(dependencies: deps), launchAgent: agent, configStore: store, virtualMicState: { noMic })
+
+        let controller = MiniHUDWindowController(defaults: defaults)
+        defer { controller.detach() }
+        controller.attach(model: model)
+
+        // 1. Pin HUD -> visible and draggable
+        model.setHUDMode(.pinned)
+        XCTAssertTrue(controller.isPanelVisibleForTesting)
+        XCTAssertTrue(controller.panelAllowsDragForTesting)
+        let initialOrigin = try XCTUnwrap(controller.panelOriginForTesting)
+
+        // 2. Drag within the active screen -> panel moves & UserDefaults persists exact coordinates
+        let screenFrames = NSScreen.screens.map(\.visibleFrame)
+        let dragDelta = NSPoint(x: -180, y: -120)
+        let draggedOrigin = try XCTUnwrap(
+            controller.simulateDragForTesting(
+                from: NSPoint(x: 500, y: 500),
+                to: NSPoint(x: 500 + dragDelta.x, y: 500 + dragDelta.y),
+                visibleFrames: screenFrames
+            )
+        )
+        let expectedOrigin = HUDWindowPosition.clampedOrigin(
+            NSPoint(x: initialOrigin.x + dragDelta.x, y: initialOrigin.y + dragDelta.y),
+            panelSize: CGSize(width: 304, height: 186),
+            visibleFrames: screenFrames
+        )
+        XCTAssertEqual(draggedOrigin.x, expectedOrigin.x, accuracy: 2.0)
+        XCTAssertEqual(draggedOrigin.y, expectedOrigin.y, accuracy: 2.0)
+        XCTAssertEqual(try XCTUnwrap(controller.panelOriginForTesting).x, draggedOrigin.x, accuracy: 0.5)
+        XCTAssertEqual(try XCTUnwrap(controller.panelOriginForTesting).y, draggedOrigin.y, accuracy: 0.5)
+        XCTAssertEqual(defaults.double(forKey: HUDWindowPosition.pinnedOriginXKey), Double(draggedOrigin.x), accuracy: 0.5)
+        XCTAssertEqual(defaults.double(forKey: HUDWindowPosition.pinnedOriginYKey), Double(draggedOrigin.y), accuracy: 0.5)
+
+        // 3. Switch pinned -> autoToast -> pinned: drag disabled in autoToast, restored cleanly on re-pin
+        model.setHUDMode(.autoToast)
+        XCTAssertFalse(controller.panelAllowsDragForTesting)
+
+        model.setHUDMode(.pinned)
+        XCTAssertTrue(controller.panelAllowsDragForTesting)
+        let restoredOrigin = try XCTUnwrap(controller.panelOriginForTesting)
+        XCTAssertEqual(restoredOrigin.x, draggedOrigin.x, accuracy: 0.5)
+        XCTAssertEqual(restoredOrigin.y, draggedOrigin.y, accuracy: 0.5)
+
+        // 4. Simulated app relaunch with fresh controller reading the same UserDefaults restores dragged origin
+        controller.detach()
+        let relaunched = MiniHUDWindowController(defaults: defaults)
+        defer { relaunched.detach() }
+        relaunched.attach(model: model)
+        let relaunchedOrigin = try XCTUnwrap(relaunched.panelOriginForTesting)
+        XCTAssertEqual(relaunchedOrigin.x, draggedOrigin.x, accuracy: 0.5)
+        XCTAssertEqual(relaunchedOrigin.y, draggedOrigin.y, accuracy: 0.5)
     }
 }
