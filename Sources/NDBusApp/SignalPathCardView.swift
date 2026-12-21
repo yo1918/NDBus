@@ -56,6 +56,7 @@ struct ObsidianGlassBackground: View {
     var watermarkAlignment: Alignment = .center
     var peakMeter: PeakMeterState = .zero
     var animateWaveform: Bool = false
+    var overridePhase: Double? = nil
 
     var body: some View {
         let theme = SignalPathTheme.forGrade(grade)
@@ -116,7 +117,8 @@ struct ObsidianGlassBackground: View {
                     peakMeter: peakMeter,
                     isActive: grade != .idle,
                     accentColor: theme.dot,
-                    animateWhenPlaying: animateWaveform
+                    animateWhenPlaying: animateWaveform,
+                    overridePhase: overridePhase
                 )
                 .frame(height: 68)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: watermarkAlignment)
@@ -380,6 +382,7 @@ struct SignalPathCardView: View {
     let hudMode: HUDDisplayMode
     let l10n: L10n
     var animateWaveform: Bool = false
+    var overridePhase: Double? = nil
     @Binding var isExpanded: Bool
     let onTogglePinnedHUD: () -> Void
 
@@ -418,7 +421,8 @@ struct SignalPathCardView: View {
                 showWaveformWatermark: true,
                 watermarkAlignment: isExpanded ? .top : .center,
                 peakMeter: peakMeter,
-                animateWaveform: animateWaveform
+                animateWaveform: animateWaveform,
+                overridePhase: overridePhase
             )
         )
         .shadow(color: Color.black.opacity(0.45), radius: 12, y: 5)

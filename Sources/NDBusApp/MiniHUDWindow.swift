@@ -15,6 +15,7 @@ struct MiniHUDView: View {
     let l10n: L10n
     var usesVisualEffectBackdrop: Bool = false
     var animateWaveform: Bool = false
+    var overridePhase: Double? = nil
     var onUnpin: (() -> Void)? = nil
 
     @State private var isHovering = false
@@ -46,7 +47,8 @@ struct MiniHUDView: View {
                 showWaveformWatermark: true,
                 watermarkAlignment: .center,
                 peakMeter: peakMeter,
-                animateWaveform: animateWaveform
+                animateWaveform: animateWaveform,
+                overridePhase: overridePhase
             )
         )
         .preferredColorScheme(.dark)

@@ -1,4 +1,6 @@
 import AppKit
+import CoreGraphics
+import ImageIO
 import SwiftUI
 import XCTest
 @testable import NDBusApp
@@ -218,5 +220,83 @@ final class AppSmokeTests: XCTestCase {
         controller.close()
         XCTAssertFalse(controller.isOpen)
         XCTAssertFalse(controller.isVirtualMicRefreshActive)
+    }
+
+    func testLaunchAudioSimulatorProducesPeriodicFramesInValidDBFSRange() {
+        let count = 60
+        let fps = 20.0
+        let frames = LaunchAudioSimulator.generateFrames(count: count, fps: fps)
+        XCTAssertEqual(frames.count, count)
+
+        for (index, frame) in frames.enumerated() {
+            XCTAssertGreaterThanOrEqual(frame.peakMeter.leftDB, -48.0)
+            XCTAssertLessThanOrEqual(frame.peakMeter.leftDB, 0.0)
+            XCTAssertGreaterThanOrEqual(frame.peakMeter.rightDB, -48.0)
+            XCTAssertLessThanOrEqual(frame.peakMeter.rightDB, 0.0)
+            XCTAssertGreaterThanOrEqual(frame.peakMeter.leftHoldDB, frame.peakMeter.leftDB - 0.01)
+            XCTAssertLessThanOrEqual(frame.peakMeter.leftHoldDB, 0.0)
+            XCTAssertGreaterThanOrEqual(frame.peakMeter.rightHoldDB, frame.peakMeter.rightDB - 0.01)
+            XCTAssertLessThanOrEqual(frame.peakMeter.rightHoldDB, 0.0)
+
+            let expectedPhase = 2.0 * Double.pi * Double(index) / Double(count)
+            XCTAssertEqual(frame.waveformPhase, expectedPhase, accuracy: 1e-9)
+            XCTAssertTrue(LaunchAudioSimulator.sampleCRCs.contains(frame.crc32))
+        }
+
+        // Verify all sample CRCs appear over a full loop and audio has dynamic variation.
+        let uniqueCRCs = Set(frames.map(\.crc32))
+        XCTAssertEqual(uniqueCRCs, Set(LaunchAudioSimulator.sampleCRCs))
+        let minL = frames.map(\.peakMeter.leftDB).min() ?? 0
+        let maxL = frames.map(\.peakMeter.leftDB).max() ?? -48
+        XCTAssertGreaterThan(maxL - minL, 4.0, "Simulated audio should exhibit clear dynamic movement")
+
+        // Verify seamless wrap: peak hold at frame 0 matches continuous decay from the final frame.
+        let first = frames[0]
+        let last = frames[count - 1]
+        XCTAssertLessThan(abs(first.peakMeter.leftHoldDB - last.peakMeter.leftHoldDB), 8.0)
+        XCTAssertLessThan(abs(first.peakMeter.rightHoldDB - last.peakMeter.rightHoldDB), 8.0)
+    }
+
+    func testAnimatedGIFWriterCreatesReadableMultiFrameLoopingGIF() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ndbus-gif-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        var frames: [CGImage] = []
+        for i in 0..<4 {
+            let ctx = try XCTUnwrap(
+                CGContext(
+                    data: nil,
+                    width: 24,
+                    height: 16,
+                    bitsPerComponent: 8,
+                    bytesPerRow: 0,
+                    space: colorSpace,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                )
+            )
+            ctx.setFillColor(red: CGFloat(i) * 0.25, green: 0.9, blue: 0.5, alpha: 1.0)
+            ctx.fill(CGRect(x: 0, y: 0, width: 24, height: 16))
+            frames.append(try XCTUnwrap(ctx.makeImage()))
+        }
+
+        let gifURL = dir.appendingPathComponent("test.gif")
+        try AnimatedGIFWriter.write(frames: frames, frameDelay: 0.05, to: gifURL)
+
+        let source = try XCTUnwrap(CGImageSourceCreateWithURL(gifURL as CFURL, nil))
+        XCTAssertEqual(CGImageSourceGetCount(source), 4)
+
+        let props = CGImageSourceCopyProperties(source, nil) as? [CFString: Any]
+        let gifDict = props?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
+        XCTAssertEqual(gifDict?[kCGImagePropertyGIFLoopCount] as? Int, 0)
+
+        let checksDir = dir.appendingPathComponent("checks")
+        try AnimatedGIFWriter.extractCheckFrames(from: gifURL, indices: [0, 3], prefix: "sample", to: checksDir)
+        let f0 = try NSBitmapImageRep(data: Data(contentsOf: checksDir.appendingPathComponent("sample-frame-00.png")))
+        let f3 = try NSBitmapImageRep(data: Data(contentsOf: checksDir.appendingPathComponent("sample-frame-03.png")))
+        XCTAssertEqual(f0?.pixelsWide, 24)
+        XCTAssertEqual(f0?.pixelsHigh, 16)
+        XCTAssertEqual(f3?.pixelsWide, 24)
+        XCTAssertEqual(f3?.pixelsHigh, 16)
     }
 }

@@ -319,6 +319,7 @@ struct PanelView: View {
     let model: AppModel
     private let scrollable: Bool
     private let maxPanelHeightOverride: CGFloat?
+    private let overrideWaveformPhase: Double?
     private let onPreferredSizeChange: ((CGSize) -> Void)?
 
     @State private var advancedOpen: Bool
@@ -339,11 +340,13 @@ struct PanelView: View {
         signalPathExpanded: Bool = false,
         scrollable: Bool = true,
         maxPanelHeightOverride: CGFloat? = nil,
+        overrideWaveformPhase: Double? = nil,
         onPreferredSizeChange: ((CGSize) -> Void)? = nil
     ) {
         self.model = model
         self.scrollable = scrollable
         self.maxPanelHeightOverride = maxPanelHeightOverride
+        self.overrideWaveformPhase = overrideWaveformPhase
         self.onPreferredSizeChange = onPreferredSizeChange
         _advancedOpen = State(initialValue: advancedOpen)
         _optionsOpen = State(initialValue: optionsOpen)
@@ -487,6 +490,7 @@ struct PanelView: View {
                     hudMode: s.hudMode,
                     l10n: s.l10n,
                     animateWaveform: model.isMeterPollingActive,
+                    overridePhase: overrideWaveformPhase,
                     isExpanded: $signalPathExpanded,
                     onTogglePinnedHUD: model.togglePinnedHUD
                 )

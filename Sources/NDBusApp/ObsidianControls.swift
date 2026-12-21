@@ -196,7 +196,8 @@ private struct AcousticWavePacketShape: Shape {
         phase: Double,
         frequency: Double,
         harmonicWeight: Double,
-        amplitudeScale: Double
+        amplitudeScale: Double,
+        harmonicPhaseFactor: Double = 0.65
     ) -> Path {
         var path = Path()
         let steps = 120
@@ -209,7 +210,7 @@ private struct AcousticWavePacketShape: Shape {
             let envelope = exp(-centered * centered * 3.8)
             var wave = sin(centered * .pi * frequency + phase)
             if harmonicWeight != 0 {
-                wave += harmonicWeight * sin(centered * .pi * 4.35 - phase * 0.65)
+                wave += harmonicWeight * sin(centered * .pi * 4.35 - phase * harmonicPhaseFactor)
             }
             let x = rect.minX + CGFloat(t) * rect.width
             let y = midY - CGFloat(wave * envelope) * maxAmp
@@ -231,6 +232,7 @@ struct CrystalWaveformWatermark: View {
     var isActive: Bool = false
     var accentColor: Color? = nil
     var animateWhenPlaying: Bool = false
+    var overridePhase: Double? = nil
 
     @State private var animState = WaveformAnimationState()
     @State private var isDecaying = false
@@ -240,12 +242,30 @@ struct CrystalWaveformWatermark: View {
     }
 
     private var shouldRunTimeline: Bool {
-        animateWhenPlaying && isActive && (isPlaying || isDecaying)
+        animateWhenPlaying && overridePhase == nil && isActive && (isPlaying || isDecaying)
     }
 
     var body: some View {
         Group {
-            if animateWhenPlaying {
+            if let phase = overridePhase {
+                Canvas(rendersAsynchronously: false) { context, size in
+                    let rect = CGRect(origin: .zero, size: size)
+                    let targets = CrystalWaveformMotion.targetAmplitudes(isActive: isActive, peakMeter: peakMeter)
+                    let energy = targets.energy
+                    let primaryAmp = max(0.55, targets.primary)
+                    let secondaryAmp = max(0.38, targets.secondary)
+                    drawAnimatedFilaments(
+                        in: &context,
+                        rect: rect,
+                        phasePrimary: phase,
+                        phaseSecondary: -phase + 0.85,
+                        primaryAmp: primaryAmp,
+                        secondaryAmp: secondaryAmp,
+                        energy: energy,
+                        seamlessLoop: true
+                    )
+                }
+            } else if animateWhenPlaying {
                 TimelineView(.animation(paused: !shouldRunTimeline)) { timeline in
                     Canvas(rendersAsynchronously: false) { context, size in
                         let rect = CGRect(origin: .zero, size: size)
@@ -351,11 +371,13 @@ struct CrystalWaveformWatermark: View {
         phaseSecondary: Double,
         primaryAmp: Double,
         secondaryAmp: Double,
-        energy: Double
+        energy: Double,
+        seamlessLoop: Bool = false
     ) {
         let startPt = CGPoint(x: rect.minX, y: rect.midY)
         let endPt = CGPoint(x: rect.maxX, y: rect.midY)
         let accent = accentColor ?? Color(red: 0.78, green: 0.86, blue: 0.98)
+        let harmonicFactor = seamlessLoop ? 1.0 : 0.65
 
         // 1. Primary refractive crystal filament
         let primaryPath = AcousticWavePacketShape.makePath(
@@ -363,7 +385,8 @@ struct CrystalWaveformWatermark: View {
             phase: phasePrimary,
             frequency: 2.65,
             harmonicWeight: 0.26,
-            amplitudeScale: min(1.18, primaryAmp)
+            amplitudeScale: min(1.18, primaryAmp),
+            harmonicPhaseFactor: harmonicFactor
         )
         let primaryPeakAlpha = min(0.42, (0.15 + 0.27 * energy) * opacityScale)
         let primaryGradient = Gradient(colors: [
@@ -385,7 +408,8 @@ struct CrystalWaveformWatermark: View {
             phase: phaseSecondary,
             frequency: 2.45,
             harmonicWeight: 0.14,
-            amplitudeScale: min(0.94, secondaryAmp)
+            amplitudeScale: min(0.94, secondaryAmp),
+            harmonicPhaseFactor: harmonicFactor
         )
         let secondaryPeakAlpha = min(0.30, (0.095 + 0.20 * energy) * opacityScale)
         let secondaryGradient = Gradient(colors: [
@@ -405,7 +429,7 @@ struct CrystalWaveformWatermark: View {
         if energy > 0.22 {
             let causticPath = AcousticWavePacketShape.makePath(
                 in: rect,
-                phase: phasePrimary * 1.35 + 1.1,
+                phase: phasePrimary * (seamlessLoop ? 2.0 : 1.35) + 1.1,
                 frequency: 3.10,
                 harmonicWeight: 0.0,
                 amplitudeScale: min(0.75, primaryAmp * 0.62)

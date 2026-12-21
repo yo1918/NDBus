@@ -64,6 +64,7 @@ final class NDBusAppDelegate: NSObject, NSApplicationDelegate {
 ///   --preview <scene> --out <png> [--lang <code>]   Render offscreen UI preview PNG
 ///   --write-iconset <dir>                           Generate .iconset PNGs for iconutil
 ///   --write-dmg-bg <dir>                            Generate Retina DMG installer background PNGs
+///   --render-launch-kit <dir> [--lang <en|ko|both>] Render Studio PNGs & seamless loop GIFs
 ///   --print-devices                                 Print local CoreAudio devices
 @MainActor
 func runCommandLine(_ args: [String]) -> Bool {
@@ -91,6 +92,12 @@ func runCommandLine(_ args: [String]) -> Bool {
             _ = NSApplication.shared
             try DMGBackground.write(to: URL(fileURLWithPath: dir))
             print("wrote \(dir)")
+            return true
+        }
+        if let dir = value(after: "--render-launch-kit") {
+            let lang = value(after: "--lang") ?? "both"
+            try LaunchKitRenderer.renderAll(to: URL(fileURLWithPath: dir), lang: lang)
+            print("rendered launch kit to \(dir)")
             return true
         }
         if args.contains("--print-devices") {
