@@ -15,7 +15,7 @@
 "status.searching_peer" = "%@ を検索中...";
 "status.waiting_peer" = "%@ を待機中...";
 "status.connected" = "%@ に接続済み";
-"status.connected_rtt" = "%@ に接続済み · %.1f ms";
+"status.connected_rtt" = "%@ に接続済み · 転送 %.1f ms";
 
 /* 役割の競合 */
 "conflict.message" = "%@ も %@ に設定されています。接続するには片方のMacを %@ に切り替えてください。";
@@ -144,6 +144,7 @@
 "signal.stage_output" = "メイン出力 DAC";
 "signal.bit_depth_ch" = "%d-bit Float · %dch";
 "signal.mbps_uncompressed" = "%.2f Mbps 非圧縮";
+"signal.link_rtt" = "転送 %.1f ms";
 "signal.loss_count" = "ロス %llu";
 "signal.underrun_count" = "アンダーラン %llu";
 "signal.volume_bypass" = "音量 100% バイパス";

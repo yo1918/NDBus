@@ -143,9 +143,49 @@ final class AppLogicTests: XCTestCase {
         XCTAssertEqual(tinyMaxBody, 220)
     }
 
+    func testCrystalWaveformMotionDetectionAmplitudesAndSmoothing() {
+        // Silent / idle gating
+        XCTAssertFalse(CrystalWaveformMotion.isPlayingAudio(isActive: false, peakMeter: PeakMeterState(leftDB: -6, rightDB: -6, leftHoldDB: -6, rightHoldDB: -6)))
+        XCTAssertFalse(CrystalWaveformMotion.isPlayingAudio(isActive: true, peakMeter: .zero))
+        XCTAssertFalse(CrystalWaveformMotion.isPlayingAudio(isActive: true, peakMeter: PeakMeterState(leftDB: -47.8, rightDB: -48, leftHoldDB: -47.8, rightHoldDB: -48)))
+        XCTAssertTrue(CrystalWaveformMotion.isPlayingAudio(isActive: true, peakMeter: PeakMeterState(leftDB: -24, rightDB: -48, leftHoldDB: -24, rightHoldDB: -48)))
+
+        let silentTargets = CrystalWaveformMotion.targetAmplitudes(isActive: true, peakMeter: .zero)
+        XCTAssertEqual(silentTargets.primary, 0)
+        XCTAssertEqual(silentTargets.secondary, 0)
+        XCTAssertEqual(silentTargets.energy, 0)
+
+        // Monotonic increase with audio level
+        let quiet = CrystalWaveformMotion.targetAmplitudes(isActive: true, peakMeter: PeakMeterState(leftDB: -36, rightDB: -36, leftHoldDB: -36, rightHoldDB: -36))
+        let mid = CrystalWaveformMotion.targetAmplitudes(isActive: true, peakMeter: PeakMeterState(leftDB: -18, rightDB: -18, leftHoldDB: -18, rightHoldDB: -18))
+        let loud = CrystalWaveformMotion.targetAmplitudes(isActive: true, peakMeter: PeakMeterState(leftDB: -3, rightDB: -3, leftHoldDB: -3, rightHoldDB: -3))
+        XCTAssertLessThan(quiet.energy, mid.energy)
+        XCTAssertLessThan(mid.energy, loud.energy)
+        XCTAssertLessThan(quiet.primary, mid.primary)
+        XCTAssertLessThan(mid.primary, loud.primary)
+        XCTAssertLessThan(quiet.secondary, mid.secondary)
+        XCTAssertLessThan(mid.secondary, loud.secondary)
+
+        // Fast attack vs slower release + dt clamping
+        let attack = CrystalWaveformMotion.smoothStep(current: 0.0, target: 1.0, dt: 0.05)
+        let release = CrystalWaveformMotion.smoothStep(current: 1.0, target: 0.0, dt: 0.05)
+        XCTAssertGreaterThan(attack, 0.5)            // fast attack (tau=0.045s -> ~0.67)
+        XCTAssertGreaterThan(release, 0.75)          // gentle glass release (tau=0.24s -> ~0.81)
+        XCTAssertEqual(CrystalWaveformMotion.smoothStep(current: 0.4, target: 1.0, dt: 0.0), 0.4)
+        XCTAssertEqual(CrystalWaveformMotion.smoothStep(current: 0.4, target: 1.0, dt: -1.0), 0.4)
+        // Clamped dt at 0.1s produces identical step for dt=0.1 and dt=5.0
+        XCTAssertEqual(
+            CrystalWaveformMotion.smoothStep(current: 0.0, target: 1.0, dt: 0.1),
+            CrystalWaveformMotion.smoothStep(current: 0.0, target: 1.0, dt: 5.0),
+            accuracy: 1e-9
+        )
+    }
+
     func testConnectionWording() {
         XCTAssertEqual(Wording.connection(role: .controller, masterEnabled: true, connected: true, rtt: 0.6, peerName: "Mac mini", l10n: en),
-                       "Connected to Mac mini · 0.6 ms")
+                       "Connected to Mac mini · Link 0.6 ms")
+        XCTAssertEqual(Wording.connection(role: .controller, masterEnabled: true, connected: true, rtt: 0.4, peerName: "Mac mini", l10n: ko),
+                       "Mac mini 연결됨 · 전송 0.4 ms")
         XCTAssertEqual(Wording.connection(role: .controller, masterEnabled: true, connected: false, rtt: nil, l10n: en),
                        "Looking for Remote Mac...")
         XCTAssertEqual(Wording.connection(role: .controller, masterEnabled: false, connected: true, rtt: 0.6, l10n: en),

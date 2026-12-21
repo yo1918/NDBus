@@ -15,7 +15,7 @@
 "status.searching_peer" = "正在尋找 %@...";
 "status.waiting_peer" = "正在等待 %@...";
 "status.connected" = "已連線至 %@";
-"status.connected_rtt" = "已連線至 %@ · %.1f ms";
+"status.connected_rtt" = "已連線至 %@ · 傳輸 %.1f ms";
 
 /* 角色衝突 */
 "conflict.message" = "%@ 目前也設為 %@。請將其中一台 Mac 切換為 %@ 以建立連線。";
@@ -144,6 +144,7 @@
 "signal.stage_output" = "主輸出 DAC";
 "signal.bit_depth_ch" = "%d-bit Float · %dch";
 "signal.mbps_uncompressed" = "%.2f Mbps 無壓縮";
+"signal.link_rtt" = "傳輸 %.1f ms";
 "signal.loss_count" = "遺失 %llu";
 "signal.underrun_count" = "欠載 %llu";
 "signal.volume_bypass" = "音量 100% 直通";

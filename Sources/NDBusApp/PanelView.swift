@@ -486,6 +486,7 @@ struct PanelView: View {
                     peerName: s.peerName,
                     hudMode: s.hudMode,
                     l10n: s.l10n,
+                    animateWaveform: model.isMeterPollingActive,
                     isExpanded: $signalPathExpanded,
                     onTogglePinnedHUD: model.togglePinnedHUD
                 )
@@ -532,6 +533,7 @@ struct PanelView: View {
                 .font(.system(size: 11.5, weight: .bold))
                 .tracking(0.4)
                 .foregroundStyle(s.masterEnabled ? ObsidianPalette.mintPlatinum : ObsidianPalette.textMuted)
+                .shadow(color: s.masterEnabled ? ObsidianPalette.mintPlatinum.opacity(0.45) : .clear, radius: 5, y: 0)
             Toggle(s.l10n.string("header.master_toggle_label"), isOn: Binding(get: { s.masterEnabled }, set: model.setMaster))
                 .toggleStyle(ObsidianToggleStyle(size: .large, accentTint: ObsidianPalette.mintPlatinum))
                 .labelsHidden()
@@ -720,14 +722,40 @@ struct PanelView: View {
                                 onSelect: model.setBufferPreset
                             )
                         }
-                        switchRow(
-                            s.l10n.string("advanced.sample_rate_sync"),
-                            isOn: Binding(get: { s.sampleRateSync }, set: model.setSampleRateSync)
-                        )
-                        Button(s.l10n.string("advanced.sync_now")) { model.syncNow() }
-                            .buttonStyle(ObsidianButtonStyle(variant: .compact))
-                            .disabled(!s.connected)
-                            .opacity(s.connected ? 1 : 0.45)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8) {
+                                Text(s.l10n.string("advanced.sample_rate_sync"))
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(ObsidianPalette.textPrimary.opacity(0.88))
+                                    .fixedSize(horizontal: true, vertical: false)
+                                Spacer(minLength: 6)
+                                Button(s.l10n.string("advanced.sync_now")) { model.syncNow() }
+                                    .buttonStyle(ObsidianButtonStyle(variant: .compact))
+                                    .fixedSize()
+                                    .disabled(!s.connected)
+                                    .opacity(s.connected ? 1 : 0.45)
+                                Toggle(
+                                    s.l10n.string("advanced.sample_rate_sync"),
+                                    isOn: Binding(get: { s.sampleRateSync }, set: model.setSampleRateSync)
+                                )
+                                .toggleStyle(ObsidianToggleStyle(size: .small))
+                                .labelsHidden()
+                            }
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                switchRow(
+                                    s.l10n.string("advanced.sample_rate_sync"),
+                                    isOn: Binding(get: { s.sampleRateSync }, set: model.setSampleRateSync)
+                                )
+                                HStack {
+                                    Spacer()
+                                    Button(s.l10n.string("advanced.sync_now")) { model.syncNow() }
+                                        .buttonStyle(ObsidianButtonStyle(variant: .compact))
+                                        .disabled(!s.connected)
+                                        .opacity(s.connected ? 1 : 0.45)
+                                }
+                            }
+                        }
 
                         switchRow(
                             s.l10n.string("advanced.show_sample_rate"),
@@ -780,8 +808,13 @@ struct PanelView: View {
                             .font(.system(size: 12))
                             .foregroundStyle(ObsidianPalette.textSecondary)
                         Spacer()
-                        TextField(s.l10n.string("advanced.manual_ip_placeholder"), text: $manualHostDraft)
-                            .textFieldStyle(.plain)
+                        TextField(
+                            "",
+                            text: $manualHostDraft,
+                            prompt: Text(s.l10n.string("advanced.manual_ip_placeholder"))
+                                .foregroundStyle(Color(red: 0.56, green: 0.61, blue: 0.69))
+                        )
+                        .textFieldStyle(.plain)
                             .font(.system(size: 11.5, design: .monospaced))
                             .foregroundStyle(ObsidianPalette.textPrimary)
                             .padding(.horizontal, 8)

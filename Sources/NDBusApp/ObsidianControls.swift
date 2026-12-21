@@ -18,8 +18,8 @@ enum ObsidianPalette {
     static let textSecondary = Color(red: 0.600, green: 0.640, blue: 0.710)
     static let textMuted = Color(red: 0.400, green: 0.440, blue: 0.515)
 
-    // Restrained optical micro-dot accents
-    static let mintPlatinum = Color(red: 0.431, green: 0.906, blue: 0.718)   // #6EE7B7
+    // Electric neon green & optical micro-dot accents
+    static let mintPlatinum = Color(red: 0.133, green: 1.000, blue: 0.533)   // #22FF88
     static let iceSapphire = Color(red: 0.576, green: 0.773, blue: 0.992)    // #93C5FD
     static let warmAmber = Color(red: 0.984, green: 0.749, blue: 0.141)      // #FBBF24
     static let roseClip = Color(red: 0.941, green: 0.541, blue: 0.424)       // #F08A6C
@@ -110,15 +110,94 @@ struct ObsidianCardSurface: View {
     }
 }
 
-// MARK: - Refractive Crystal Waveform Watermark
+// MARK: - Refractive Crystal Waveform Motion & Watermark
+
+/// Pure, testable audio-reactive kinematics for the refractive crystal waveform.
+enum CrystalWaveformMotion {
+    static func isPlayingAudio(isActive: Bool, peakMeter: PeakMeterState) -> Bool {
+        guard isActive else { return false }
+        let left = PeakMeterState.normalized(peakMeter.leftDB)
+        let right = PeakMeterState.normalized(peakMeter.rightDB)
+        return max(left, right) > 0.015
+    }
+
+    static func targetAmplitudes(
+        isActive: Bool,
+        peakMeter: PeakMeterState
+    ) -> (primary: Double, secondary: Double, energy: Double) {
+        guard isPlayingAudio(isActive: isActive, peakMeter: peakMeter) else {
+            return (0.0, 0.0, 0.0)
+        }
+        let l = PeakMeterState.normalized(peakMeter.leftDB)
+        let r = PeakMeterState.normalized(peakMeter.rightDB)
+        let energy = max(l, r) * 0.65 + (l + r) * 0.175
+        let primary = 0.26 + 0.92 * pow(energy, 0.72)
+        let secondary = 0.20 + 0.74 * pow(r, 0.78)
+        return (primary, secondary, energy)
+    }
+
+    static func smoothStep(current: Double, target: Double, dt: Double) -> Double {
+        let clampedDT = min(0.1, max(0.0, dt))
+        guard clampedDT > 0 else { return current }
+        let tau: Double = target >= current ? 0.045 : 0.24
+        let alpha = 1.0 - exp(-clampedDT / tau)
+        return current + (target - current) * alpha
+    }
+}
+
+/// Non-observable frame state updated inside `Canvas` at 60 fps without triggering SwiftUI body invalidations.
+@MainActor
+private final class WaveformAnimationState {
+    var lastTimestamp: TimeInterval?
+    var phasePrimary: Double = 0.35
+    var phaseSecondary: Double = 0.72
+    var primaryAmp: Double = 0.0
+    var secondaryAmp: Double = 0.0
+    var energy: Double = 0.0
+
+    func advance(
+        timestamp: TimeInterval,
+        targets: (primary: Double, secondary: Double, energy: Double)
+    ) {
+        let dt: Double
+        if let last = lastTimestamp {
+            dt = min(0.1, max(0.0, timestamp - last))
+        } else {
+            dt = 1.0 / 60.0
+        }
+        lastTimestamp = timestamp
+
+        primaryAmp = CrystalWaveformMotion.smoothStep(current: primaryAmp, target: targets.primary, dt: dt)
+        secondaryAmp = CrystalWaveformMotion.smoothStep(current: secondaryAmp, target: targets.secondary, dt: dt)
+        energy = CrystalWaveformMotion.smoothStep(current: energy, target: targets.energy, dt: dt)
+
+        phasePrimary += dt * (2.5 + energy * 2.4)
+        phaseSecondary -= dt * (1.8 + energy * 1.6)
+    }
+
+    func resetTimestamp() {
+        lastTimestamp = nil
+    }
+}
 
 /// Damped acoustic wave packet echoing the floating crystal waveform in `AppIcon.png`.
 private struct AcousticWavePacketShape: Shape {
     var phase: Double = 0
     var frequency: Double = 2.65
+    var harmonicWeight: Double = 0.0
     var amplitudeScale: Double = 1.0
 
     func path(in rect: CGRect) -> Path {
+        Self.makePath(in: rect, phase: phase, frequency: frequency, harmonicWeight: harmonicWeight, amplitudeScale: amplitudeScale)
+    }
+
+    static func makePath(
+        in rect: CGRect,
+        phase: Double,
+        frequency: Double,
+        harmonicWeight: Double,
+        amplitudeScale: Double
+    ) -> Path {
         var path = Path()
         let steps = 120
         let midY = rect.midY
@@ -127,11 +206,13 @@ private struct AcousticWavePacketShape: Shape {
         for i in 0...steps {
             let t = Double(i) / Double(steps) // 0 ... 1
             let centered = (t - 0.5) * 2.0    // -1 ... +1
-            // Smooth Gaussian envelope matching the sculptural central peak of AppIcon.png
             let envelope = exp(-centered * centered * 3.8)
-            let wave = sin(centered * .pi * frequency + phase) * envelope
+            var wave = sin(centered * .pi * frequency + phase)
+            if harmonicWeight != 0 {
+                wave += harmonicWeight * sin(centered * .pi * 4.35 - phase * 0.65)
+            }
             let x = rect.minX + CGFloat(t) * rect.width
-            let y = midY - CGFloat(wave) * maxAmp
+            let y = midY - CGFloat(wave * envelope) * maxAmp
             if i == 0 {
                 path.move(to: CGPoint(x: x, y: y))
             } else {
@@ -142,46 +223,207 @@ private struct AcousticWavePacketShape: Shape {
     }
 }
 
-/// Barely-visible refractive dual-filament crystal waveform silhouette embedded inside obsidian panels.
+/// Refractive crystal waveform silhouette embedded inside obsidian panels; animates smoothly at 60 fps
+/// in response to live audio peaks while gated to 0% idle CPU when silent or hidden.
 struct CrystalWaveformWatermark: View {
     var opacityScale: Double = 1.0
+    var peakMeter: PeakMeterState = .zero
+    var isActive: Bool = false
+    var accentColor: Color? = nil
+    var animateWhenPlaying: Bool = false
+
+    @State private var animState = WaveformAnimationState()
+    @State private var isDecaying = false
+
+    private var isPlaying: Bool {
+        CrystalWaveformMotion.isPlayingAudio(isActive: isActive, peakMeter: peakMeter)
+    }
+
+    private var shouldRunTimeline: Bool {
+        animateWhenPlaying && isActive && (isPlaying || isDecaying)
+    }
 
     var body: some View {
-        ZStack {
-            // Subtle refractive depth fill between the two crystal filaments
-            AcousticWavePacketShape(phase: 0.35, frequency: 2.65, amplitudeScale: 1.0)
-                .stroke(
-                    LinearGradient(
-                        colors: [
-                            .clear,
-                            Color.white.opacity(0.06 * opacityScale),
-                            Color(red: 0.84, green: 0.91, blue: 1.0).opacity(0.13 * opacityScale),
-                            Color.white.opacity(0.07 * opacityScale),
-                            .clear,
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    ),
-                    style: StrokeStyle(lineWidth: 1.15, lineCap: .round, lineJoin: .round)
-                )
+        Group {
+            if animateWhenPlaying {
+                TimelineView(.animation(paused: !shouldRunTimeline)) { timeline in
+                    Canvas(rendersAsynchronously: false) { context, size in
+                        let rect = CGRect(origin: .zero, size: size)
+                        let targets = CrystalWaveformMotion.targetAmplitudes(isActive: isActive, peakMeter: peakMeter)
+                        if shouldRunTimeline {
+                            animState.advance(timestamp: timeline.date.timeIntervalSinceReferenceDate, targets: targets)
+                            if !isPlaying && animState.energy <= 0.012 && isDecaying {
+                                animState.resetTimestamp()
+                                DispatchQueue.main.async {
+                                    isDecaying = false
+                                }
+                            }
+                        } else {
+                            animState.resetTimestamp()
+                        }
 
-            AcousticWavePacketShape(phase: 0.72, frequency: 2.45, amplitudeScale: 0.72)
-                .stroke(
-                    LinearGradient(
-                        colors: [
-                            .clear,
-                            Color.white.opacity(0.04 * opacityScale),
-                            Color(red: 0.78, green: 0.86, blue: 0.98).opacity(0.085 * opacityScale),
-                            Color.white.opacity(0.03 * opacityScale),
-                            .clear,
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    ),
-                    style: StrokeStyle(lineWidth: 0.8, lineCap: .round, lineJoin: .round)
-                )
+                        let energy = animState.energy
+                        let livePrimaryAmp = max(0.55, animState.primaryAmp)
+                        let liveSecondaryAmp = max(0.38, animState.secondaryAmp)
+                        drawAnimatedFilaments(
+                            in: &context,
+                            rect: rect,
+                            phasePrimary: animState.phasePrimary,
+                            phaseSecondary: animState.phaseSecondary,
+                            primaryAmp: livePrimaryAmp,
+                            secondaryAmp: liveSecondaryAmp,
+                            energy: energy
+                        )
+                    }
+                }
+                .onChange(of: isPlaying) { _, playing in
+                    if playing {
+                        isDecaying = true
+                    }
+                }
+                .onChange(of: isActive) { _, active in
+                    if !active {
+                        isDecaying = false
+                        animState.resetTimestamp()
+                    }
+                }
+            } else {
+                staticWaveform
+            }
         }
         .allowsHitTesting(false)
+    }
+
+    private var staticWaveform: some View {
+        let targets = CrystalWaveformMotion.targetAmplitudes(isActive: isActive, peakMeter: peakMeter)
+        let reactive = isActive && isPlaying
+        let energy = targets.energy
+        let primaryAmp = reactive ? min(1.08, 0.85 + 0.25 * energy) : 1.0
+        let secondaryAmp = reactive ? min(0.86, 0.62 + 0.24 * energy) : 0.72
+        let boost = reactive ? (1.0 + 0.45 * energy) : 1.0
+        let accent = accentColor ?? Color(red: 0.78, green: 0.86, blue: 0.98)
+
+        return ZStack {
+            AcousticWavePacketShape(
+                phase: 0.35,
+                frequency: 2.65,
+                harmonicWeight: reactive ? 0.16 : 0.0,
+                amplitudeScale: primaryAmp
+            )
+            .stroke(
+                LinearGradient(
+                    colors: [
+                        .clear,
+                        Color.white.opacity(0.06 * opacityScale * boost),
+                        Color(red: 0.84, green: 0.91, blue: 1.0).opacity(min(0.24, 0.13 * opacityScale * boost)),
+                        Color.white.opacity(0.07 * opacityScale * boost),
+                        .clear,
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                ),
+                style: StrokeStyle(lineWidth: reactive ? 1.25 : 1.15, lineCap: .round, lineJoin: .round)
+            )
+
+            AcousticWavePacketShape(phase: 0.72, frequency: 2.45, amplitudeScale: secondaryAmp)
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            .clear,
+                            Color.white.opacity(0.04 * opacityScale * boost),
+                            (reactive ? accent : Color(red: 0.78, green: 0.86, blue: 0.98))
+                                .opacity(min(0.20, (reactive ? 0.125 : 0.085) * opacityScale * boost)),
+                            Color.white.opacity(0.03 * opacityScale * boost),
+                            .clear,
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    ),
+                    style: StrokeStyle(lineWidth: reactive ? 0.95 : 0.8, lineCap: .round, lineJoin: .round)
+                )
+        }
+    }
+
+    private func drawAnimatedFilaments(
+        in context: inout GraphicsContext,
+        rect: CGRect,
+        phasePrimary: Double,
+        phaseSecondary: Double,
+        primaryAmp: Double,
+        secondaryAmp: Double,
+        energy: Double
+    ) {
+        let startPt = CGPoint(x: rect.minX, y: rect.midY)
+        let endPt = CGPoint(x: rect.maxX, y: rect.midY)
+        let accent = accentColor ?? Color(red: 0.78, green: 0.86, blue: 0.98)
+
+        // 1. Primary refractive crystal filament
+        let primaryPath = AcousticWavePacketShape.makePath(
+            in: rect,
+            phase: phasePrimary,
+            frequency: 2.65,
+            harmonicWeight: 0.26,
+            amplitudeScale: min(1.18, primaryAmp)
+        )
+        let primaryPeakAlpha = min(0.42, (0.15 + 0.27 * energy) * opacityScale)
+        let primaryGradient = Gradient(colors: [
+            .clear,
+            Color.white.opacity(primaryPeakAlpha * 0.48),
+            Color(red: 0.88, green: 0.94, blue: 1.0).opacity(primaryPeakAlpha),
+            Color.white.opacity(primaryPeakAlpha * 0.52),
+            .clear,
+        ])
+        context.stroke(
+            primaryPath,
+            with: .linearGradient(primaryGradient, startPoint: startPt, endPoint: endPt),
+            style: StrokeStyle(lineWidth: 1.2 + energy * 0.45, lineCap: .round, lineJoin: .round)
+        )
+
+        // 2. Counter-propagating secondary glass filament tinted with grade accent
+        let secondaryPath = AcousticWavePacketShape.makePath(
+            in: rect,
+            phase: phaseSecondary,
+            frequency: 2.45,
+            harmonicWeight: 0.14,
+            amplitudeScale: min(0.94, secondaryAmp)
+        )
+        let secondaryPeakAlpha = min(0.30, (0.095 + 0.20 * energy) * opacityScale)
+        let secondaryGradient = Gradient(colors: [
+            .clear,
+            Color.white.opacity(secondaryPeakAlpha * 0.42),
+            accent.opacity(secondaryPeakAlpha),
+            Color.white.opacity(secondaryPeakAlpha * 0.35),
+            .clear,
+        ])
+        context.stroke(
+            secondaryPath,
+            with: .linearGradient(secondaryGradient, startPoint: startPt, endPoint: endPt),
+            style: StrokeStyle(lineWidth: 0.85 + energy * 0.28, lineCap: .round, lineJoin: .round)
+        )
+
+        // 3. Delicate caustic third filament when energetic (never overpowers hero kHz digits)
+        if energy > 0.22 {
+            let causticPath = AcousticWavePacketShape.makePath(
+                in: rect,
+                phase: phasePrimary * 1.35 + 1.1,
+                frequency: 3.10,
+                harmonicWeight: 0.0,
+                amplitudeScale: min(0.75, primaryAmp * 0.62)
+            )
+            let causticAlpha = min(0.18, opacityScale * 0.16 * energy)
+            let causticGradient = Gradient(colors: [
+                .clear,
+                accent.opacity(causticAlpha * 0.55),
+                Color.white.opacity(causticAlpha),
+                accent.opacity(causticAlpha * 0.45),
+                .clear,
+            ])
+            context.stroke(
+                causticPath,
+                with: .linearGradient(causticGradient, startPoint: startPt, endPoint: endPt),
+                style: StrokeStyle(lineWidth: 0.7, lineCap: .round, lineJoin: .round)
+            )
+        }
     }
 }
 
@@ -229,8 +471,8 @@ struct ObsidianToggleStyle: ToggleStyle {
                         isOn
                             ? LinearGradient(
                                 colors: [
-                                    Color(red: 0.11, green: 0.30, blue: 0.24),
-                                    Color(red: 0.07, green: 0.20, blue: 0.16),
+                                    Color(red: 0.16, green: 0.96, blue: 0.50), // #29F580
+                                    Color(red: 0.04, green: 0.72, blue: 0.35), // #0AB859
                                 ],
                                 startPoint: .top,
                                 endPoint: .bottom
@@ -248,7 +490,7 @@ struct ObsidianToggleStyle: ToggleStyle {
                         Capsule()
                             .fill(
                                 LinearGradient(
-                                    colors: [Color.white.opacity(isOn ? 0.14 : 0.03), .clear],
+                                    colors: [Color.white.opacity(isOn ? 0.28 : 0.03), .clear],
                                     startPoint: .top,
                                     endPoint: .center
                                 )
@@ -258,10 +500,15 @@ struct ObsidianToggleStyle: ToggleStyle {
                         Capsule()
                             .strokeBorder(
                                 isOn
-                                    ? (accentTint ?? ObsidianPalette.mintPlatinum).opacity(0.45)
+                                    ? Color(red: 0.42, green: 1.00, blue: 0.68).opacity(0.88)
                                     : Color.white.opacity(0.11),
-                                lineWidth: 0.8
+                                lineWidth: isOn ? 0.9 : 0.8
                             )
+                    )
+                    .shadow(
+                        color: isOn ? (accentTint ?? ObsidianPalette.mintPlatinum).opacity(0.42) : .clear,
+                        radius: isOn ? 5 : 0,
+                        y: 0
                     )
 
                 // Sculpted crystal-glass knob

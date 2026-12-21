@@ -15,7 +15,7 @@
 "status.searching_peer" = "Procurando %@...";
 "status.waiting_peer" = "Aguardando %@...";
 "status.connected" = "Conectado a %@";
-"status.connected_rtt" = "Conectado a %@ · %.1f ms";
+"status.connected_rtt" = "Conectado a %@ · Link %.1f ms";
 
 /* Conflito de papel */
 "conflict.message" = "%@ também está definido como %@. Altere um dos Macs para %@ para conectar.";
@@ -144,6 +144,7 @@
 "signal.stage_output" = "DAC de saída principal";
 "signal.bit_depth_ch" = "%d-bit Float · %dch";
 "signal.mbps_uncompressed" = "%.2f Mbps sem compressão";
+"signal.link_rtt" = "Link %.1f ms";
 "signal.loss_count" = "Perdas %llu";
 "signal.underrun_count" = "Underruns %llu";
 "signal.volume_bypass" = "Volume 100% direto";

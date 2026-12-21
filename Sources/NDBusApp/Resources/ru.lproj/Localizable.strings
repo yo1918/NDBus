@@ -15,7 +15,7 @@
 "status.searching_peer" = "Поиск %@...";
 "status.waiting_peer" = "Ожидание %@...";
 "status.connected" = "Подключено к %@";
-"status.connected_rtt" = "Подключено к %@ · %.1f мс";
+"status.connected_rtt" = "Подключено к %@ · Сеть %.1f мс";
 
 /* Конфликт ролей */
 "conflict.message" = "%@ также настроен как %@. Переключите один из Mac в режим %@ для подключения.";
@@ -144,6 +144,7 @@
 "signal.stage_output" = "Основной ЦАП вывода";
 "signal.bit_depth_ch" = "%d-bit Float · %dch";
 "signal.mbps_uncompressed" = "%.2f Mbps без сжатия";
+"signal.link_rtt" = "Сеть %.1f мс";
 "signal.loss_count" = "Потери %llu";
 "signal.underrun_count" = "Пропуски %llu";
 "signal.volume_bypass" = "Громкость 100% обход";

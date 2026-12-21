@@ -15,7 +15,7 @@
 "status.searching_peer" = "%@ 찾는 중...";
 "status.waiting_peer" = "%@ 기다리는 중...";
 "status.connected" = "%@ 연결됨";
-"status.connected_rtt" = "%@ 연결됨 · %.1f ms";
+"status.connected_rtt" = "%@ 연결됨 · 전송 %.1f ms";
 
 /* 역할 충돌 */
 "conflict.message" = "%@도 현재 %@ 역할입니다. 연결하려면 한쪽 맥을 %@으로 전환해 주세요.";
@@ -144,6 +144,7 @@
 "signal.stage_output" = "메인 출력 DAC";
 "signal.bit_depth_ch" = "%d-bit Float · %dch";
 "signal.mbps_uncompressed" = "%.2f Mbps 무압축";
+"signal.link_rtt" = "전송 %.1f ms";
 "signal.loss_count" = "손실 %llu";
 "signal.underrun_count" = "언더런 %llu";
 "signal.volume_bypass" = "볼륨 100% 바이패스";

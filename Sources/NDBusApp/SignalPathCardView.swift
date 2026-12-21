@@ -54,6 +54,8 @@ struct ObsidianGlassBackground: View {
     var translucentForBackdrop: Bool = false
     var showWaveformWatermark: Bool = true
     var watermarkAlignment: Alignment = .center
+    var peakMeter: PeakMeterState = .zero
+    var animateWaveform: Bool = false
 
     var body: some View {
         let theme = SignalPathTheme.forGrade(grade)
@@ -107,13 +109,19 @@ struct ObsidianGlassBackground: View {
                 )
             )
 
-            // Barely-visible refractive crystal waveform echoing AppIcon.png
+            // Barely-visible refractive crystal waveform echoing AppIcon.png (animates when live audio plays)
             if showWaveformWatermark {
-                CrystalWaveformWatermark(opacityScale: grade == .idle ? 0.65 : 1.0)
-                    .frame(height: 68)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: watermarkAlignment)
-                    .padding(.horizontal, 6)
-                    .clipShape(shape)
+                CrystalWaveformWatermark(
+                    opacityScale: grade == .idle ? 0.65 : 1.0,
+                    peakMeter: peakMeter,
+                    isActive: grade != .idle,
+                    accentColor: theme.dot,
+                    animateWhenPlaying: animateWaveform
+                )
+                .frame(height: 68)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: watermarkAlignment)
+                .padding(.horizontal, 6)
+                .clipShape(shape)
             }
         }
         .overlay(
@@ -150,7 +158,7 @@ struct OpticalStatusDot: View {
                 Circle()
                     .fill(
                         RadialGradient(
-                            colors: [color.opacity(0.55), color.opacity(0.14), .clear],
+                            colors: [color.opacity(0.68), color.opacity(0.22), .clear],
                             center: .center,
                             startRadius: 0,
                             endRadius: haloSize / 2
@@ -371,6 +379,7 @@ struct SignalPathCardView: View {
     let peerName: String?
     let hudMode: HUDDisplayMode
     let l10n: L10n
+    var animateWaveform: Bool = false
     @Binding var isExpanded: Bool
     let onTogglePinnedHUD: () -> Void
 
@@ -407,7 +416,9 @@ struct SignalPathCardView: View {
                 grade: signalPath.grade,
                 cornerRadius: 15,
                 showWaveformWatermark: true,
-                watermarkAlignment: isExpanded ? .top : .center
+                watermarkAlignment: isExpanded ? .top : .center,
+                peakMeter: peakMeter,
+                animateWaveform: animateWaveform
             )
         )
         .shadow(color: Color.black.opacity(0.45), radius: 12, y: 5)
@@ -526,7 +537,7 @@ struct SignalPathCardView: View {
                         if let rtt = signalPath.rttMilliseconds {
                             Text("·")
                                 .foregroundStyle(Color.white.opacity(0.28))
-                            Text(String(format: "%.1f ms", rtt))
+                            Text(l10n.format("signal.link_rtt", rtt))
                         }
                     }
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
@@ -700,7 +711,7 @@ struct SignalPathCardView: View {
     private var linkSecondaryLine: String {
         var parts: [String] = []
         if let rtt = signalPath.rttMilliseconds {
-            parts.append(String(format: "%.1f ms", rtt))
+            parts.append(l10n.format("signal.link_rtt", rtt))
         }
         parts.append(l10n.format("signal.loss_count", signalPath.framesLost))
         if signalPath.underruns > 0 {

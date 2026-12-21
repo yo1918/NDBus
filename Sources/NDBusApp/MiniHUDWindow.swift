@@ -14,6 +14,7 @@ struct MiniHUDView: View {
     let hudMode: HUDDisplayMode
     let l10n: L10n
     var usesVisualEffectBackdrop: Bool = false
+    var animateWaveform: Bool = false
     var onUnpin: (() -> Void)? = nil
 
     @State private var isHovering = false
@@ -43,7 +44,9 @@ struct MiniHUDView: View {
                 cornerRadius: 18,
                 translucentForBackdrop: usesVisualEffectBackdrop,
                 showWaveformWatermark: true,
-                watermarkAlignment: .center
+                watermarkAlignment: .center,
+                peakMeter: peakMeter,
+                animateWaveform: animateWaveform
             )
         )
         .preferredColorScheme(.dark)
@@ -179,7 +182,7 @@ struct MiniHUDView: View {
             let pct = Int((Double(signalPath.volume) * 100).rounded(.down))
             parts.append("\(pct)%")
         } else if let rtt = signalPath.rttMilliseconds {
-            parts.append(String(format: "%.1f ms", rtt))
+            parts.append(l10n.format("signal.link_rtt", rtt))
         }
         return parts.joined(separator: " · ")
     }
@@ -258,6 +261,7 @@ private struct LiveMiniHUDHostView: View {
             hudMode: s.hudMode,
             l10n: s.l10n,
             usesVisualEffectBackdrop: true,
+            animateWaveform: model.isMeterPollingActive,
             onUnpin: onUnpin
         )
     }
