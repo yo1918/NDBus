@@ -82,6 +82,8 @@ private final class AdaptiveScrollNSScrollView: NSScrollView {
     }
 
     /// Synchronously measures natural height of the hosted SwiftUI content at `width` (never returns 0 on Pass 0).
+    /// Note: do NOT call `layoutSubtreeIfNeeded()` here because this runs inside SwiftUI `sizeThatFits`,
+    /// where triggering `NSHostingView.layout()` causes a re-entrant AttributeGraph crash on macOS 27.
     func measureContentHeight(width: CGFloat) -> CGFloat {
         if abs(hostingView.frame.width - width) > 0.5 {
             hostingView.frame.size.width = width
@@ -458,13 +460,6 @@ struct PanelView: View {
             model.setPopoverVisible(false)
         }
         .onChange(of: s.manualPeerHost) { _, newValue in manualHostDraft = newValue ?? "" }
-        .task {
-            model.refresh()
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(2))
-                model.refreshVirtualMic()
-            }
-        }
         .onChange(of: s.connected) { model.refresh() }
     }
 

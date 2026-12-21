@@ -146,4 +146,77 @@ final class AppSmokeTests: XCTestCase {
         XCTAssertEqual(overMax.maxY, rightFrame.maxY, accuracy: 0.5)
         XCTAssertEqual(overMax.height, expectedCap, accuracy: 0.5)
     }
+
+    func testMenuBarToggleStateMachineHandlesClickMonitorsAndResignActiveDebounce() {
+        var sm = MenuBarToggleStateMachine()
+        let buttonRect = NSRect(x: 1800, y: 1410, width: 76, height: 24)
+        let onButton = NSPoint(x: 1838, y: 1422)
+        let outside = NSPoint(x: 900, y: 700)
+
+        // 1. Closed -> click opens; Open -> click closes
+        XCTAssertEqual(sm.handleStatusItemClick(now: 10.0, isCurrentlyOpen: false, buttonRect: buttonRect, pointer: onButton), .open)
+        XCTAssertEqual(sm.handleStatusItemClick(now: 10.2, isCurrentlyOpen: true, buttonRect: buttonRect, pointer: onButton), .close)
+
+        // 2. Open -> globalMouseDown inside status button is ignored, then click cleanly closes
+        XCTAssertFalse(sm.handleGlobalMouseDown(now: 11.0, buttonRect: buttonRect, pointer: onButton))
+        XCTAssertEqual(sm.handleStatusItemClick(now: 11.05, isCurrentlyOpen: true, buttonRect: buttonRect, pointer: onButton), .close)
+
+        // 3. Open -> resignActive while pointer on button -> closes, click 40ms later ignored, subsequent click opens
+        XCTAssertTrue(sm.handleResignActive(now: 12.0, buttonRect: buttonRect, pointer: onButton))
+        XCTAssertEqual(sm.handleStatusItemClick(now: 12.04, isCurrentlyOpen: false, buttonRect: buttonRect, pointer: onButton), .ignore)
+        XCTAssertEqual(sm.handleStatusItemClick(now: 12.08, isCurrentlyOpen: false, buttonRect: buttonRect, pointer: onButton), .open)
+
+        // 4. Open -> globalMouseDown outside closes; click 80ms later still opens (no false suppression)
+        XCTAssertTrue(sm.handleGlobalMouseDown(now: 13.0, buttonRect: buttonRect, pointer: outside))
+        XCTAssertEqual(sm.handleStatusItemClick(now: 13.08, isCurrentlyOpen: false, buttonRect: buttonRect, pointer: onButton), .open)
+
+        // 5. Open -> localMouseDown on panel / popup menu / status window is ignored; other app window closes
+        XCTAssertFalse(sm.handleLocalMouseDown(isPanel: true, isStatusWindow: false, isPopupMenu: false, buttonRect: buttonRect, pointer: outside))
+        XCTAssertFalse(sm.handleLocalMouseDown(isPanel: false, isStatusWindow: false, isPopupMenu: true, buttonRect: buttonRect, pointer: outside))
+        XCTAssertFalse(sm.handleLocalMouseDown(isPanel: false, isStatusWindow: true, isPopupMenu: false, buttonRect: buttonRect, pointer: onButton))
+        XCTAssertTrue(sm.handleLocalMouseDown(isPanel: false, isStatusWindow: false, isPopupMenu: false, buttonRect: buttonRect, pointer: outside))
+    }
+
+    @MainActor
+    func testMenuBarPanelControllerRealToggleLifecycleAndResignDebounce() {
+        _ = NSApplication.shared
+        let model = AppModel.preview(PreviewScene.controllerOn.snapshot(languageOverride: "ko"))
+        let controller = MenuBarPanelController()
+        defer { controller.detach() }
+
+        controller.attach(model: model)
+        XCTAssertFalse(controller.isOpen)
+
+        let buttonRect = controller.statusButtonScreenRectForTesting
+        let onButton = NSPoint(x: buttonRect.midX, y: buttonRect.midY)
+
+        // First click opens with hidesOnDeactivate == false and non-collapsed Pass-0 height
+        controller.toggleFromStatusItem(now: 100.0, pointer: onButton)
+        XCTAssertTrue(controller.isOpen)
+        XCTAssertEqual(controller.panelHidesOnDeactivate, false)
+        XCTAssertGreaterThanOrEqual(controller.panelFrameHeight, 500)
+        XCTAssertTrue(controller.isVirtualMicRefreshActive)
+
+        // Re-click closes cleanly and cancels 2s virtual mic refresh loop
+        controller.toggleFromStatusItem(now: 100.5, pointer: onButton)
+        XCTAssertFalse(controller.isOpen)
+        XCTAssertFalse(controller.isVirtualMicRefreshActive)
+
+        // Re-click opens again
+        controller.toggleFromStatusItem(now: 101.0, pointer: onButton)
+        XCTAssertTrue(controller.isOpen)
+
+        // Simulated resignActive while pointer is over the status button + click 30ms later must stay closed
+        controller.handleResignActiveForTesting(now: 102.0, pointer: onButton)
+        XCTAssertFalse(controller.isOpen)
+        controller.toggleFromStatusItem(now: 102.03, pointer: onButton)
+        XCTAssertFalse(controller.isOpen)
+
+        // Subsequent click opens cleanly, and close() tears down cleanly
+        controller.toggleFromStatusItem(now: 102.5, pointer: onButton)
+        XCTAssertTrue(controller.isOpen)
+        controller.close()
+        XCTAssertFalse(controller.isOpen)
+        XCTAssertFalse(controller.isVirtualMicRefreshActive)
+    }
 }

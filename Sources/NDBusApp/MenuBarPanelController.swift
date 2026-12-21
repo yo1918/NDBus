@@ -3,6 +3,86 @@ import Observation
 import SwiftUI
 import NDBusCore
 
+// MARK: - Pure Testable Status Bar Toggle State Machine
+
+/// Pure state machine eliminating the out-of-process `NSStatusItem` `mouseDown`/`resignActive` vs click race.
+struct MenuBarToggleStateMachine: Sendable {
+    enum StatusToggleAction: Equatable, Sendable {
+        case open
+        case close
+        case ignore
+    }
+
+    static let resignDebounceInterval: TimeInterval = 0.35
+
+    private(set) var lastAutoDismissOnButtonAt: TimeInterval?
+
+    static func isPointInsideStatusButton(_ point: NSPoint, buttonRect: NSRect) -> Bool {
+        guard !buttonRect.isEmpty else { return false }
+        return buttonRect.insetBy(dx: -4, dy: -6).contains(point)
+    }
+
+    mutating func reset() {
+        lastAutoDismissOnButtonAt = nil
+    }
+
+    mutating func handleStatusItemClick(
+        now: TimeInterval,
+        isCurrentlyOpen: Bool,
+        buttonRect: NSRect,
+        pointer: NSPoint
+    ) -> StatusToggleAction {
+        if isCurrentlyOpen {
+            lastAutoDismissOnButtonAt = nil
+            return .close
+        }
+        if let autoDismissedAt = lastAutoDismissOnButtonAt, now - autoDismissedAt < Self.resignDebounceInterval {
+            lastAutoDismissOnButtonAt = nil
+            return .ignore
+        }
+        lastAutoDismissOnButtonAt = nil
+        return .open
+    }
+
+    /// Returns `true` when the panel should close, `false` when the click is on the status button (handled by action).
+    mutating func handleGlobalMouseDown(
+        now: TimeInterval,
+        buttonRect: NSRect,
+        pointer: NSPoint
+    ) -> Bool {
+        if Self.isPointInsideStatusButton(pointer, buttonRect: buttonRect) {
+            return false
+        }
+        lastAutoDismissOnButtonAt = nil
+        return true
+    }
+
+    /// Returns `true` when a local click inside another NDBus window should close the menu bar panel.
+    mutating func handleLocalMouseDown(
+        isPanel: Bool,
+        isStatusWindow: Bool,
+        isPopupMenu: Bool,
+        buttonRect: NSRect,
+        pointer: NSPoint
+    ) -> Bool {
+        if isPanel || isStatusWindow || isPopupMenu || Self.isPointInsideStatusButton(pointer, buttonRect: buttonRect) {
+            return false
+        }
+        lastAutoDismissOnButtonAt = nil
+        return true
+    }
+
+    /// Always closes on app deactivation, recording a short debounce timestamp if the pointer is over the status button.
+    mutating func handleResignActive(
+        now: TimeInterval,
+        buttonRect: NSRect,
+        pointer: NSPoint
+    ) -> Bool {
+        lastAutoDismissOnButtonAt = Self.isPointInsideStatusButton(pointer, buttonRect: buttonRect) ? now : nil
+        return true
+    }
+}
+
 // MARK: - Key-Capable Borderless Menu Bar Panel
 
 private final class MenuBarPanel: NSPanel {
@@ -27,7 +107,7 @@ private final class MenuBarPanel: NSPanel {
 // MARK: - Native AppKit Menu Bar Status Item + Panel Controller
 
 /// Owns the macOS menu bar `NSStatusItem` and dark-glass `NSPanel`, avoiding SwiftUI `MenuBarExtra(.window)`
-/// Pass-0 sizing bugs on macOS 14–27 while preserving smooth downward resizing and NSMenu dropdowns.
+/// Pass-0 sizing bugs on macOS 14–27 while preserving reliable click-to-toggle, downward resizing, and NSMenu dropdowns.
 @MainActor
 final class MenuBarPanelController: NSObject {
     static let shared = MenuBarPanelController()
@@ -36,17 +116,28 @@ final class MenuBarPanelController: NSObject {
     private var statusItem: NSStatusItem?
     private var panel: MenuBarPanel?
     private var hostingView: NSHostingView<PanelView>?
+    private var toggleState = MenuBarToggleStateMachine()
+    private var virtualMicRefreshTask: Task<Void, Never>?
 
     private var globalMouseMonitor: Any?
     private var localMouseMonitor: Any?
     private var resignActiveObserver: (any NSObjectProtocol)?
     private var isAttached = false
 
-    private override init() {
+    override init() {
         super.init()
     }
 
     var isOpen: Bool { panel?.isVisible == true }
+    var panelHidesOnDeactivate: Bool? { panel?.hidesOnDeactivate }
+    var panelFrameHeight: CGFloat { panel?.frame.height ?? 0 }
+    var isVirtualMicRefreshActive: Bool { virtualMicRefreshTask != nil }
+
+    var statusButtonScreenRectForTesting: NSRect {
+        let screen = statusItem?.button?.window?.screen ?? NSScreen.main ?? NSScreen.screens.first
+        let visibleFrame = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        return currentStatusButtonScreenRect(fallbackVisibleFrame: visibleFrame)
+    }
 
     // MARK: Lifecycle
 
@@ -54,12 +145,13 @@ final class MenuBarPanelController: NSObject {
         detach()
         self.model = model
         self.isAttached = true
+        toggleState.reset()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = item.button {
             button.target = self
             button.action = #selector(statusItemClicked(_:))
-            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.sendAction(on: [.leftMouseDown, .rightMouseDown])
             button.imagePosition = .imageLeading
         }
         statusItem = item
@@ -71,6 +163,9 @@ final class MenuBarPanelController: NSObject {
     func detach() {
         isAttached = false
         close()
+        virtualMicRefreshTask?.cancel()
+        virtualMicRefreshTask = nil
+        toggleState.reset()
         if let statusItem {
             NSStatusBar.system.removeStatusItem(statusItem)
             self.statusItem = nil
@@ -120,16 +215,46 @@ final class MenuBarPanelController: NSObject {
     // MARK: Toggle / Open / Close
 
     @objc private func statusItemClicked(_ sender: Any?) {
-        if isOpen {
-            close()
-        } else {
+        toggleFromStatusItem()
+    }
+
+    func toggleFromStatusItem(
+        now: TimeInterval = ProcessInfo.processInfo.systemUptime,
+        pointer: NSPoint = NSEvent.mouseLocation
+    ) {
+        let buttonRect = statusButtonScreenRectForTesting
+        switch toggleState.handleStatusItemClick(
+            now: now,
+            isCurrentlyOpen: isOpen,
+            buttonRect: buttonRect,
+            pointer: pointer
+        ) {
+        case .open:
             open()
+        case .close:
+            close()
+        case .ignore:
+            statusItem?.button?.highlight(false)
+        }
+    }
+
+    func handleResignActiveForTesting(
+        now: TimeInterval = ProcessInfo.processInfo.systemUptime,
+        pointer: NSPoint = NSEvent.mouseLocation
+    ) {
+        guard isOpen else { return }
+        let buttonRect = statusButtonScreenRectForTesting
+        if toggleState.handleResignActive(now: now, buttonRect: buttonRect, pointer: pointer) {
+            close()
         }
     }
 
     func open() {
         guard let model else { return }
         model.setPopoverVisible(true)
+        model.refresh()
+        startVirtualMicRefreshLoop(model: model)
+
         let (panel, hosting) = ensurePanel(model: model)
 
         let screen = statusItem?.button?.window?.screen ?? NSScreen.main ?? NSScreen.screens.first
@@ -150,12 +275,31 @@ final class MenuBarPanelController: NSObject {
         installDismissMonitors()
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.statusItem?.button?.highlight(self.isOpen)
+        }
     }
 
     func close() {
         removeDismissMonitors()
+        virtualMicRefreshTask?.cancel()
+        virtualMicRefreshTask = nil
         panel?.orderOut(nil)
+        statusItem?.button?.highlight(false)
         model?.setPopoverVisible(false)
+    }
+
+    private func startVirtualMicRefreshLoop(model: AppModel) {
+        virtualMicRefreshTask?.cancel()
+        virtualMicRefreshTask = Task { @MainActor [weak self, weak model] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled, let self, self.isOpen, let model else { break }
+                model.refreshVirtualMic()
+            }
+        }
     }
 
     // MARK: Panel Construction & Downward Resize
@@ -188,6 +332,7 @@ final class MenuBarPanelController: NSObject {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
+        panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.appearance = NSAppearance(named: .darkAqua)
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
@@ -271,31 +416,41 @@ final class MenuBarPanelController: NSObject {
         )
     }
 
-    // MARK: Dismiss Monitors (NSMenu-Safe)
+    // MARK: Dismiss Monitors (NSMenu-Safe & Status-Button-Safe)
 
     private func installDismissMonitors() {
         removeDismissMonitors()
 
         globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            let now = ProcessInfo.processInfo.systemUptime
+            let pointer = NSEvent.mouseLocation
             Task { @MainActor [weak self] in
-                self?.close()
+                guard let self, self.isOpen else { return }
+                let buttonRect = self.statusButtonScreenRectForTesting
+                if self.toggleState.handleGlobalMouseDown(now: now, buttonRect: buttonRect, pointer: pointer) {
+                    self.close()
+                }
             }
         }
 
         localMouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
             guard let self, self.isOpen else { return event }
-            if let targetWindow = event.window {
-                if targetWindow === self.panel {
-                    return event
-                }
-                if targetWindow === self.statusItem?.button?.window {
-                    return event
-                }
-                if self.isPopupMenuWindow(targetWindow) {
-                    return event
-                }
+            let targetWindow = event.window
+            let isPanel = (targetWindow != nil && targetWindow === self.panel)
+            let isStatusWindow = (targetWindow != nil && targetWindow === self.statusItem?.button?.window)
+            let isPopupMenu = targetWindow.map { self.isPopupMenuWindow($0) } ?? false
+            let buttonRect = self.statusButtonScreenRectForTesting
+            let pointer = NSEvent.mouseLocation
+
+            if self.toggleState.handleLocalMouseDown(
+                isPanel: isPanel,
+                isStatusWindow: isStatusWindow,
+                isPopupMenu: isPopupMenu,
+                buttonRect: buttonRect,
+                pointer: pointer
+            ) {
+                self.close()
             }
-            self.close()
             return event
         }
 
@@ -304,8 +459,10 @@ final class MenuBarPanelController: NSObject {
             object: nil,
             queue: .main
         ) { [weak self] _ in
+            let now = ProcessInfo.processInfo.systemUptime
+            let pointer = NSEvent.mouseLocation
             MainActor.assumeIsolated {
-                self?.close()
+                self?.handleResignActiveForTesting(now: now, pointer: pointer)
             }
         }
     }
