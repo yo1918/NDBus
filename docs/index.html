@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#06070B">
+  <title>NDBus — Lossless 32-bit Float PCM Thunderbolt Audio Bus for macOS</title>
+  <meta name="description" content="Unite two Macs into one bit-exact audiophile DAC system over Thunderbolt. 32-bit Float PCM, 0.4 ms link latency, real-time CRC32 verification, floating dark-glass Mini HUD, and built-in virtual mic.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NDBus — Lossless Thunderbolt Audio Bus for macOS">
+  <meta property="og:description" content="Bit-exact 32-bit Float PCM over Thunderbolt Bridge with 0.4 ms link latency, CRC32 integrity verification, and obsidian dark-glass instrumentation.">
+  <meta property="og:image" content="assets/og-banner.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NDBus — Lossless Thunderbolt Audio Bus for macOS">
+  <meta name="twitter:description" content="Bit-exact 32-bit Float PCM over Thunderbolt Bridge. 0.4 ms link, CRC32 proof, 10 languages, MIT open source.">
+  <meta name="twitter:image" content="assets/og-banner.jpg">
+  <link rel="icon" type="image/png" href="assets/app-icon.png">
+  <style>
+    :root {
+      --bg: #06070B;
+      --bg-elevated: #0A0C12;
+      --card-top: #12151B;
+      --card-bottom: #0C0E13;
+      --surface-deep: #07080C;
+      --border: rgba(255, 255, 255, 0.11);
+      --border-soft: rgba(255, 255, 255, 0.07);
+      --border-bright: rgba(255, 255, 255, 0.20);
+      --specular-top: rgba(255, 255, 255, 0.16);
+      --text-primary: #F3F6FB;
+      --text-secondary: #9CA6B8;
+      --text-muted: #687387;
+      --neon: #22FF88;
+      --neon-soft: rgba(34, 255, 136, 0.16);
+      --neon-border: rgba(34, 255, 136, 0.42);
+      --ice: #93C5FD;
+      --ice-soft: rgba(147, 197, 253, 0.14);
+      --amber: #FBBF24;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-xl: 22px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.62), 0 2px 10px rgba(0, 0, 0, 0.45);
+      --max-w: 1180px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(147, 197, 253, 0.075), transparent 65%),
+        radial-gradient(ellipse 55% 40% at 82% 14%, rgba(34, 255, 136, 0.065), transparent 65%),
+        var(--bg);
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* Layout Container */
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Obsidian Smoked Glass Card (Double-Chamfer) */
+    .glass-card {
+      position: relative;
+      background: linear-gradient(180deg, var(--card-top) 0%, var(--card-bottom) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow:
+        var(--shadow-card),
+        inset 0 1px 0 var(--specular-top),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+      overflow: hidden;
+    }
+
+    .glass-card-hover {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+
+    .glass-card-hover:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 255, 255, 0.20);
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.72),
+        0 0 28px rgba(34, 255, 136, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    /* Optical OLED Dot */
+    .oled-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--neon);
+      box-shadow: 0 0 8px rgba(34, 255, 136, 0.85), 0 0 18px rgba(34, 255, 136, 0.40);
+      flex-shrink: 0;
+    }
+
+    .oled-dot.ice {
+      background: var(--ice);
+      box-shadow: 0 0 8px rgba(147, 197, 253, 0.85), 0 0 16px rgba(147, 197, 253, 0.35);
+    }
+
+    .oled-dot.amber {
+      background: var(--amber);
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+    }
+
+    /* Pill Badge */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(14, 17, 24, 0.88);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--text-primary);
+    }
+
+    .pill-mono {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* Sticky Navigation */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(6, 7, 11, 0.78);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+    }
+
+    .brand-ver {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--neon);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(34, 255, 136, 0.10);
+      border: 1px solid rgba(34, 255, 136, 0.30);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .nav-links a {
+      transition: color 0.18s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Language Segmented Switch */
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(16, 19, 27, 0.92);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+    }
+
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 5px 11px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .lang-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .lang-btn.active {
+      color: #04150B;
+      background: linear-gradient(180deg, #3CFF97 0%, #1CE076 100%);
+      box-shadow: 0 0 14px rgba(34, 255, 136, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px 20px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-sm {
+      font-size: 13px;
+      padding: 8px 15px;
+      border-radius: 10px;
+    }
+
+    .btn-primary {
+      color: #03170C;
+      background: linear-gradient(180deg, #3CFF97 0%, #16DB72 100%);
+      border-color: rgba(142, 255, 196, 0.70);
+      box-shadow:
+        0 8px 26px rgba(34, 255, 136, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.52);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow:
+        0 12px 32px rgba(34, 255, 136, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .btn-obsidian {
+      color: var(--text-primary);
+      background: linear-gradient(180deg, rgba(28, 33, 44, 0.92) 0%, rgba(16, 19, 27, 0.96) 100%);
+      border-color: var(--border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 20px rgba(0, 0, 0, 0.42);
+    }
+
+    .btn-obsidian:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-bright);
+      background: linear-gradient(180deg, rgba(35, 41, 55, 0.96) 0%, rgba(20, 24, 34, 0.98) 100%);
+    }
+
+    /* Hero Section */
+    .hero {
+      position: relative;
+      padding: 72px 0 86px;
+      overflow: hidden;
+    }
+
+    #hero-wave {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      align-items: center;
+      gap: 48px;
+    }
+
+    .hero-badge {
+      margin-bottom: 22px;
+    }
+
+    .hero-title {
+      margin: 0 0 18px;
+      font-size: clamp(38px, 5vw, 60px);
+      font-weight: 800;
+      line-height: 1.07;
+      letter-spacing: -0.035em;
+      background: linear-gradient(180deg, #FFFFFF 15%, #B8C4D8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-title .accent {
+      background: linear-gradient(135deg, #52FFA0 0%, #22FF88 45%, #93C5FD 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-sub {
+      margin: 0 0 28px;
+      font-size: clamp(16px, 1.7vw, 19px);
+      line-height: 1.62;
+      color: var(--text-secondary);
+      max-width: 560px;
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 30px;
+    }
+
+    .spec-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .spec-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(14, 17, 24, 0.78);
+      border: 1px solid var(--border-soft);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    /* Hero Framed Live Demo */
+    .hero-stage {
+      display: flex;
+      justify-content: center;
+    }
+
+    .hero-frame {
+      position: relative;
+      width: 100%;
+      max-width: 410px;
+      padding: 12px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, #151922 0%, #090B10 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 34px 90px rgba(0, 0, 0, 0.78),
+        0 0 60px rgba(34, 255, 136, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .hero-frame-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 6px 10px;
+      font-size: 12px;
+    }
+
+    .hero-frame-img-wrap {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #06070B;
+      cursor: zoom-in;
+    }
+
+    .hero-frame-img-wrap img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .zoom-hint {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(6, 7, 11, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0.85;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+
+    .hero-frame-img-wrap:hover .zoom-hint,
+    .media-zoomable:hover .zoom-hint {
+      opacity: 1;
+      color: var(--text-primary);
+    }
+
+    /* Section Headings */
+    .section {
+      padding: 76px 0;
+    }
+
+    .section-head {
+      max-width: 700px;
+      margin-bottom: 40px;
+    }
+
+    .section-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--neon);
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.2vw, 38px);
+      font-weight: 750;
+      letter-spacing: -0.028em;
+      line-height: 1.15;
+    }
+
+    .section-desc {
+      margin: 0;
+      font-size: 16px;
+      color: var(--text-secondary);
+      line-height: 1.62;
+    }
+
+    /* 3-Card Live Feature Grid */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .feature-card {
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    .feature-media {
+      position: relative;
+      height: 330px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, rgba(34, 255, 136, 0.06), #050609 75%);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      cursor: zoom-in;
+    }
+
+    .feature-media img {
+      max-height: 100%;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+    }
+
+    .feature-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ice);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .feature-card h3 {
+      margin: 0 0 8px;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .feature-card p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.58;
+    }
+
+    /* Fiber-Optic Signal Path Architecture */
+    .bus-shell {
+      padding: 32px;
+    }
+
+    .bus-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .bus-track {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .bus-fiber-line {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      top: 38px;
+      height: 2px;
+      background: linear-gradient(90deg,
+        rgba(34, 255, 136, 0.20) 0%,
+        rgba(34, 255, 136, 0.55) 50%,
+        rgba(147, 197, 253, 0.45) 100%);
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .bus-fiber-pulse {
+      position: absolute;
+      top: -1px;
+      left: -25%;
+      width: 26%;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #22FF88, #FFFFFF, transparent);
+      box-shadow: 0 0 14px #22FF88;
+      animation: fiberFlow 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes fiberFlow {
+      0% { left: -26%; opacity: 0; }
+      12% { opacity: 1; }
+      88% { opacity: 1; }
+      100% { left: 102%; opacity: 0; }
+    }
+
+    .bus-node {
+      position: relative;
+      z-index: 1;
+      padding: 18px 16px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(16, 20, 28, 0.96) 0%, rgba(9, 11, 16, 0.98) 100%);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bus-node-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .bus-step-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--neon);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 255, 136, 0.10);
+      border: 1px solid rgba(34, 255, 136, 0.28);
+    }
+
+    .bus-node h4 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+
+    .bus-node .bus-spec {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ice);
+    }
+
+    .bus-node p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* Return Mic Lane */
+    .bus-return {
+      margin-top: 22px;
+      padding: 16px 20px;
+      border-radius: var(--radius-md);
+      background: rgba(8, 10, 15, 0.85);
+      border: 1px dashed rgba(147, 197, 253, 0.26);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .bus-return-flow {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
+    .return-arrow {
+      color: var(--ice);
+      font-weight: 700;
+    }
+
+    /* Installer & 3-Step Quick Start */
+    .install-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 28px;
+      align-items: center;
+    }
+
+    .media-zoomable {
+      position: relative;
+      cursor: zoom-in;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+    }
+
+    .media-zoomable img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .steps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .step-item {
+      display: flex;
+      gap: 16px;
+      padding: 18px 20px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(18, 21, 28, 0.92) 0%, rgba(11, 13, 19, 0.96) 100%);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11);
+    }
+
+    .step-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: rgba(34, 255, 136, 0.12);
+      border: 1px solid rgba(34, 255, 136, 0.42);
+      color: var(--neon);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-item h4 {
+      margin: 0 0 4px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .step-item p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .step-item code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    /* Full UI Showcase & Spec Table */
+    .showcase-card {
+      padding: 14px;
+      margin-bottom: 34px;
+    }
+
+    .showcase-card img {
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+    }
+
+    .spec-table {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border-soft);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+    }
+
+    .spec-row {
+      background: linear-gradient(180deg, #10131A 0%, #0B0D13 100%);
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .spec-key {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-muted);
+    }
+
+    .spec-val {
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+
+    /* Download & SHA256 Section */
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .dl-card {
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .dl-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dl-name {
+      margin: 0 0 4px;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .dl-meta {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .sha-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-deep);
+      border: 1px solid var(--border-soft);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      word-break: break-all;
+      line-height: 1.5;
+    }
+
+    .sha-label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .dl-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: auto;
+    }
+
+    .release-note {
+      margin-top: 20px;
+      padding: 16px 20px;
+      border-radius: var(--radius-md);
+      background: rgba(14, 17, 24, 0.72);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .release-note code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--neon);
+      background: rgba(34, 255, 136, 0.08);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(34, 255, 136, 0.22);
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border-soft);
+      padding: 36px 0 48px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-links a {
+      color: var(--text-secondary);
+      transition: color 0.18s ease;
+    }
+
+    .footer-links a:hover {
+      color: var(--neon);
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(4, 5, 8, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+
+    .lightbox.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .lightbox-dialog {
+      position: relative;
+      max-width: min(94vw, 1280px);
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #141821 0%, #0A0C12 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 36px 100px rgba(0, 0, 0, 0.85);
+    }
+
+    .lightbox-dialog img {
+      max-width: 100%;
+      max-height: calc(90vh - 76px);
+      width: auto;
+      height: auto;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    .lightbox-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 4px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .lightbox-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      font-size: 16px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      z-index: 120;
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(10, 14, 18, 0.95);
+      border: 1px solid var(--neon-border);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72), 0 0 22px rgba(34, 255, 136, 0.24);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .bus-fiber-pulse { animation: none; left: 37%; opacity: 0.75; }
+      .glass-card-hover:hover { transform: none; }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 40px;
+      }
+      .hero-copy {
+        text-align: left;
+      }
+      .feature-grid {
+        grid-template-columns: 1fr;
+      }
+      .feature-media {
+        height: auto;
+        padding: 14px;
+      }
+      .bus-track {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .bus-fiber-line {
+        display: none;
+      }
+      .install-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .nav-links {
+        display: none;
+      }
+      .nav-dl {
+        display: none;
+      }
+      .hero {
+        padding: 48px 0 60px;
+      }
+      .section {
+        padding: 54px 0;
+      }
+      .bus-shell {
+        padding: 20px;
+      }
+      .bus-track {
+        grid-template-columns: 1fr;
+      }
+      .spec-table {
+        grid-template-columns: 1fr;
+      }
+      .download-grid {
+        grid-template-columns: 1fr;
+      }
+      .dl-card {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Navigation -->
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="#top" class="brand" aria-label="NDBus Home">
+        <img data-asset="appIcon" src="assets/app-icon.png" alt="NDBus Icon" width="30" height="30">
+        <span>NDBus</span>
+        <span class="brand-ver">1.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="#signal-path" data-i18n="nav.signal_path">Signal Path</a>
+        <a href="#install" data-i18n="nav.install">Install</a>
+        <a href="#specs" data-i18n="nav.specs">Specs</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="ko">KO</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <a href="#download" class="btn btn-primary btn-sm nav-dl" data-i18n="nav.download">Download 1.0.0</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <canvas id="hero-wave" aria-hidden="true"></canvas>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="pill hero-badge">
+            <span class="oled-dot" aria-hidden="true"></span>
+            <span data-i18n="hero.badge">macOS 14+ · Universal · MIT Open Source</span>
+          </div>
+
+          <h1 class="hero-title">
+            <span data-i18n="hero.title_1">Two Macs.</span><br>
+            <span class="accent" data-i18n="hero.title_2">One Bit-Exact DAC.</span>
+          </h1>
+
+          <p class="hero-sub" data-i18n="hero.subtitle">
+            Stream uncompressed 32-bit Float PCM over a direct Thunderbolt cable at 0.4 ms link latency — verified end-to-end with live CRC32 checksums, obsidian dark-glass instrumentation, and a built-in virtual microphone.
+          </p>
+
+          <div class="hero-cta">
+            <a href="#download" class="btn btn-primary" data-i18n="hero.cta_download">Download 1.0.0</a>
+            <a href="#install" class="btn btn-obsidian" data-i18n="hero.cta_install">Install Guide</a>
+          </div>
+
+          <div class="spec-chips">
+            <span class="spec-chip"><span class="oled-dot" aria-hidden="true"></span><span data-i18n="chip.pcm">32-bit Float</span></span>
+            <span class="spec-chip"><span class="oled-dot" aria-hidden="true"></span><span data-i18n="chip.link">0.4 ms Link</span></span>
+            <span class="spec-chip"><span class="oled-dot" aria-hidden="true"></span><span data-i18n="chip.crc">CRC32 Verified</span></span>
+            <span class="spec-chip"><span class="oled-dot ice" aria-hidden="true"></span><span data-i18n="chip.lang">10 Languages</span></span>
+          </div>
+        </div>
+
+        <div class="hero-stage">
+          <div class="hero-frame">
+            <div class="hero-frame-bar">
+              <span class="pill pill-mono" style="padding: 4px 10px;">
+                <span class="oled-dot" aria-hidden="true"></span>
+                <span>Bit-Exact · 96 kHz</span>
+              </span>
+              <span class="pill-mono" style="color: var(--text-muted);" data-i18n="hero.live_tag">LIVE CAPTURE</span>
+            </div>
+            <div class="hero-frame-img-wrap" data-lightbox="demoLive" role="button" tabindex="0" aria-label="Zoom live popover preview">
+              <img data-asset="demoLive" src="assets/demo-live-en.gif" alt="NDBus Live Menu Bar Control & Peak Meter">
+              <span class="zoom-hint" data-i18n="common.click_zoom">Click to expand</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Animated Features (3 Cards) -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="section-kicker"><span class="oled-dot" aria-hidden="true"></span><span data-i18n="features.kicker">Precision Instrumentation</span></div>
+          <h2 class="section-title" data-i18n="features.title">Crafted like a flagship DAC OLED display.</h2>
+          <p class="section-desc" data-i18n="features.desc">Every pixel is engineered in obsidian smoked glass with real-time audio telemetry — zero idle CPU when hidden, zero DSP coloration at 100% volume.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="glass-card glass-card-hover feature-card reveal">
+            <div class="feature-media" data-lightbox="demoLive" role="button" tabindex="0">
+              <img data-asset="demoLive" src="assets/demo-live-en.gif" alt="Real-time crystal waveform and L/R peak meter">
+              <span class="zoom-hint" data-i18n="common.click_zoom">Click to expand</span>
+            </div>
+            <div class="feature-tag" data-i18n="feat1.tag">Live Telemetry</div>
+            <h3 data-i18n="feat1.title">Crystal Waveform &amp; L/R Meter</h3>
+            <p data-i18n="feat1.desc">Audio-reactive refractive glass waveform paired with a calibrated -48 to 0 dBFS liquid-crystal stereo meter and smooth floating peak-hold needles.</p>
+          </article>
+
+          <article class="glass-card glass-card-hover feature-card reveal">
+            <div class="feature-media" data-lightbox="demoSignal" role="button" tabindex="0">
+              <img data-asset="demoSignal" src="assets/demo-signal-path-en.gif" alt="4-stage signal path and CRC32 verification">
+              <span class="zoom-hint" data-i18n="common.click_zoom">Click to expand</span>
+            </div>
+            <div class="feature-tag" data-i18n="feat2.tag">Bit-Exact Proof</div>
+            <h3 data-i18n="feat2.title">4-Stage Signal Path &amp; CRC32</h3>
+            <p data-i18n="feat2.desc">Inspect every hop from Remote Capture to Main Output DAC. Off-RT sliding-window IEEE CRC32 proves bit-for-bit delivery without touching the audio thread.</p>
+          </article>
+
+          <article class="glass-card glass-card-hover feature-card reveal">
+            <div class="feature-media" data-lightbox="demoHud" role="button" tabindex="0">
+              <img data-asset="demoHud" src="assets/demo-hud-en.gif" alt="Floating dark-glass DAC Mini HUD">
+              <span class="zoom-hint" data-i18n="common.click_zoom">Click to expand</span>
+            </div>
+            <div class="feature-tag" data-i18n="feat3.tag">Non-Activating Overlay</div>
+            <h3 data-i18n="feat3.title">Floating Dark-Glass Mini HUD</h3>
+            <p data-i18n="feat3.desc">Always-on-top DAC readout across all Spaces and full-screen apps without ever stealing keyboard focus. Switch between Off, Auto Toast, and Pinned.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fiber-Optic Bus Architecture -->
+    <section id="signal-path" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="section-kicker"><span class="oled-dot" aria-hidden="true"></span><span data-i18n="arch.kicker">Zero-Compression Signal Chain</span></div>
+          <h2 class="section-title" data-i18n="arch.title">End-to-end Thunderbolt optical bus architecture.</h2>
+          <p class="section-desc" data-i18n="arch.desc">No Bluetooth codecs, no AirPlay resampling, no Wi-Fi jitter. Pure 32-bit Float PCM travels straight over your Thunderbolt Bridge cable.</p>
+        </div>
+
+        <div class="glass-card bus-shell reveal">
+          <div class="bus-header">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="oled-dot" aria-hidden="true"></span>
+              <strong style="font-size:15px;" data-i18n="arch.forward_label">Forward Audio Bus — Remote Mac → Main DAC</strong>
+            </div>
+            <span class="pill pill-mono" style="padding: 4px 11px;">
+              <span>96 kHz · 32-bit Float · 6.14 Mbps · CRC32</span>
+            </span>
+          </div>
+
+          <div class="bus-track">
+            <div class="bus-fiber-line" aria-hidden="true">
+              <div class="bus-fiber-pulse"></div>
+            </div>
+
+            <div class="bus-node">
+              <div class="bus-node-top">
+                <span class="bus-step-num">01</span>
+                <span class="oled-dot" aria-hidden="true"></span>
+              </div>
+              <h4 data-i18n="arch.n1_title">Remote Mac Process Tap</h4>
+              <div class="bus-spec">CoreAudio Tap · 32-bit Float</div>
+              <p data-i18n="arch.n1_desc">Captures system output directly via native macOS 14.2+ Process Tap — no third-party loopback driver required.</p>
+            </div>
+
+            <div class="bus-node">
+              <div class="bus-node-top">
+                <span class="bus-step-num">02</span>
+                <span class="oled-dot" aria-hidden="true"></span>
+              </div>
+              <h4 data-i18n="arch.n2_title">Thunderbolt Bridge</h4>
+              <div class="bus-spec">bridge0 · Uncompressed PCM</div>
+              <p data-i18n="arch.n2_desc">Streams raw linear PCM over direct link-local Thunderbolt (169.254.x.x) with ~0.4 ms round-trip link time.</p>
+            </div>
+
+            <div class="bus-node">
+              <div class="bus-node-top">
+                <span class="bus-step-num">03</span>
+                <span class="oled-dot" aria-hidden="true"></span>
+              </div>
+              <h4 data-i18n="arch.n3_title">Main Mac Engine</h4>
+              <div class="bus-spec">CRC32 · 100% Bypass · No DSP</div>
+              <p data-i18n="arch.n3_desc">Lock-free ring buffer with 100% volume bit-transparent bypass and non-RT sliding-window CRC32 proof.</p>
+            </div>
+
+            <div class="bus-node">
+              <div class="bus-node-top">
+                <span class="bus-step-num">04</span>
+                <span class="oled-dot" aria-hidden="true"></span>
+              </div>
+              <h4 data-i18n="arch.n4_title">USB Hi-Fi DAC</h4>
+              <div class="bus-spec">1:1 Sample Rate Matched</div>
+              <p data-i18n="arch.n4_desc">Auto-matches your DAC sample rate (44.1–192 kHz) and renders straight to CoreAudio hardware output.</p>
+            </div>
+          </div>
+
+          <div class="bus-return">
+            <div style="display:flex; align-items:center; gap:9px;">
+              <span class="oled-dot ice" aria-hidden="true"></span>
+              <strong style="font-size:13.5px; color:var(--ice);" data-i18n="arch.return_label">Bidirectional Mic Return</strong>
+            </div>
+            <div class="bus-return-flow">
+              <span data-i18n="arch.ret_1">Main Mac USB Mic</span>
+              <span class="return-arrow">→</span>
+              <span>Thunderbolt Return</span>
+              <span class="return-arrow">→</span>
+              <span data-i18n="arch.ret_3">Remote NDBus Mic (CoreAudio HAL)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modern 2-Icon Installer & 3-Step Quick Start -->
+    <section id="install" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="section-kicker"><span class="oled-dot" aria-hidden="true"></span><span data-i18n="install.kicker">Zero-Friction Setup</span></div>
+          <h2 class="section-title" data-i18n="install.title">Install in seconds. No terminal required.</h2>
+          <p class="section-desc" data-i18n="install.desc">A universal macOS bundle with automatic Thunderbolt discovery, live permission checks, and a one-click built-in virtual microphone driver.</p>
+        </div>
+
+        <div class="install-grid">
+          <div class="glass-card reveal" style="padding: 12px;">
+            <div class="media-zoomable" data-lightbox="dmgInstaller" role="button" tabindex="0">
+              <img data-asset="dmgInstaller" src="assets/dmg-installer.jpg" alt="NDBus 1.0.0 macOS DMG Installer">
+              <span class="zoom-hint" data-i18n="common.click_zoom">Click to expand</span>
+            </div>
+          </div>
+
+          <div class="steps-list reveal">
+            <div class="step-item">
+              <span class="step-badge">1</span>
+              <div>
+                <h4 data-i18n="install.s1_title">Drag NDBus into Applications</h4>
+                <p data-i18n="install.s1_desc">Open the signed Universal DMG on both Macs and drag NDBus.app into Applications. Works natively on Apple Silicon and Intel Macs running macOS 14.2 or later.</p>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <span class="step-badge">2</span>
+              <div>
+                <h4 data-i18n="install.s2_title">Auto-Detect Thunderbolt Bridge</h4>
+                <p data-i18n="install.s2_desc">Connect a Thunderbolt 3, 4, or 5 cable between your two Macs. NDBus automatically discovers the <code>bridge0</code> (<code>169.254.x.x</code>) link via Bonjour — zero manual IP configuration.</p>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <span class="step-badge">3</span>
+              <div>
+                <h4 data-i18n="install.s3_title">Live Permissions &amp; 1-Click NDBus Mic</h4>
+                <p data-i18n="install.s3_desc">Follow the built-in 4-step guide with real-time Local Network, Microphone, and System Audio status badges. Install the embedded <code>NDBus Mic</code> HAL driver in one click — or seamlessly fall back to non-affiliated <code>BlackHole 2ch</code>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full UI Gallery & Technical Specifications -->
+    <section id="specs" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="section-kicker"><span class="oled-dot" aria-hidden="true"></span><span data-i18n="specs.kicker">Complete Suite &amp; Specs</span></div>
+          <h2 class="section-title" data-i18n="specs.title">Unified obsidian design across every window.</h2>
+          <p class="section-desc" data-i18n="specs.desc">From the native AppKit menu bar panel and expanded Signal Path to the floating Mini HUD and 4-step Setup Guide.</p>
+        </div>
+
+        <div class="glass-card showcase-card reveal">
+          <div class="media-zoomable" data-lightbox="showcase" role="button" tabindex="0">
+            <img data-asset="showcase" src="assets/showcase-en.jpg" alt="NDBus Full UI Suite Showcase">
+            <span class="zoom-hint" data-i18n="common.click_zoom">Click to expand</span>
+          </div>
+        </div>
+
+        <div class="spec-table reveal">
+          <div class="spec-row">
+            <span class="spec-key" data-i18n="spec.k_audio">Audio Format</span>
+            <span class="spec-val" data-i18n="spec.v_audio">32-bit Float Linear PCM · 44.1 / 48 / 88.2 / 96 / 176.4 / 192 kHz · Stereo · 100% Volume Bit-Transparent Bypass</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key" data-i18n="spec.k_link">Transport &amp; Latency</span>
+            <span class="spec-val" data-i18n="spec.v_link">Thunderbolt Bridge (bridge0) / Direct LAN · Uncompressed UDP · ~0.4 ms Link RTT · Auto Bonjour Discovery</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key" data-i18n="spec.k_integrity">Integrity Proof</span>
+            <span class="spec-val" data-i18n="spec.v_integrity">Off-RT Sliding-Window IEEE CRC32 Verification · Drift Correction (ppm) &amp; Loss/Underrun Counters</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key" data-i18n="spec.k_mic">Virtual Microphone</span>
+            <span class="spec-val" data-i18n="spec.v_mic">Embedded NDBus Mic CoreAudio HAL Driver (1-Click Install) + BlackHole 2ch Non-Affiliated Fallback</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key" data-i18n="spec.k_lang">Supported Languages (10)</span>
+            <span class="spec-val" data-i18n="spec.v_lang">English, 한국어, 日本語, 简体中文, 繁體中文, Español, Deutsch, Français, Português (BR), Русский</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key" data-i18n="spec.k_sys">Platform &amp; Privacy</span>
+            <span class="spec-val" data-i18n="spec.v_sys">macOS 14.2+ · Universal Binary (Apple Silicon &amp; Intel) · 100% Local Link · Zero Telemetry · Zero Cloud</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key" data-i18n="spec.k_hud">Monitoring &amp; HUD</span>
+            <span class="spec-val" data-i18n="spec.v_hud">Calibrated -48–0 dBFS Liquid-Crystal Peak Meter · Floating Non-Activating Mini HUD (Off / Auto Toast / Pinned)</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key" data-i18n="spec.k_license">License &amp; Philosophy</span>
+            <span class="spec-val" data-i18n="spec.v_license">MIT Open Source · Free Forever · Voluntary Donation Support Only · No Ads, No Subscriptions, No Lock-in</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & SHA256 Verification -->
+    <section id="download" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="section-kicker"><span class="oled-dot" aria-hidden="true"></span><span data-i18n="dl.kicker">Release 1.0.0 · Universal Binary</span></div>
+          <h2 class="section-title" data-i18n="dl.title">Download &amp; verify checksums.</h2>
+          <p class="section-desc" data-i18n="dl.desc">Choose the drag-and-drop DMG installer or portable ZIP archive. Verify integrity locally with macOS shasum.</p>
+        </div>
+
+        <div class="download-grid">
+          <!-- DMG Card -->
+          <article class="glass-card dl-card reveal">
+            <div class="dl-top">
+              <div>
+                <h3 class="dl-name">NDBus-1.0.0-universal.dmg</h3>
+                <div class="dl-meta" data-i18n="dl.dmg_meta">6.7 MB · macOS Drag-to-Applications Installer (Recommended)</div>
+              </div>
+              <span class="pill" style="padding:4px 10px; font-size:11.5px;">
+                <span class="oled-dot" aria-hidden="true"></span>
+                <span data-i18n="dl.recommended">Recommended</span>
+              </span>
+            </div>
+
+            <div class="sha-box">
+              <span class="sha-label">SHA-256</span>
+              <code>32dc71eda8d88e8c28ecb2978107a53e3c9d01fe67c4cd050301ebebb07d1196</code>
+            </div>
+
+            <div class="dl-actions">
+              <!-- RELEASE_URL_PLACEHOLDER: replace href with published GitHub Releases asset URL when live -->
+              <a href="#download" class="btn btn-primary" data-release-placeholder="NDBus-1.0.0-universal.dmg" data-i18n="dl.btn_dmg">Download DMG (6.7 MB)</a>
+              <button type="button" class="btn btn-obsidian" data-copy="32dc71eda8d88e8c28ecb2978107a53e3c9d01fe67c4cd050301ebebb07d1196" data-i18n="dl.copy_sha">Copy SHA256</button>
+            </div>
+          </article>
+
+          <!-- ZIP Card -->
+          <article class="glass-card dl-card reveal">
+            <div class="dl-top">
+              <div>
+                <h3 class="dl-name">NDBus-1.0.0-universal.zip</h3>
+                <div class="dl-meta" data-i18n="dl.zip_meta">4.2 MB · Portable Universal App Archive</div>
+              </div>
+              <span class="pill pill-mono" style="padding:4px 10px; font-size:11.5px; color:var(--ice);">ZIP</span>
+            </div>
+
+            <div class="sha-box">
+              <span class="sha-label">SHA-256</span>
+              <code>db3953fb87a3845efdcf0d78da202d544eb458ec0345d75ec2f2bfb3ee0bb64d</code>
+            </div>
+
+            <div class="dl-actions">
+              <!-- RELEASE_URL_PLACEHOLDER: replace href with published GitHub Releases asset URL when live -->
+              <a href="#download" class="btn btn-obsidian" data-release-placeholder="NDBus-1.0.0-universal.zip" data-i18n="dl.btn_zip">Download ZIP (4.2 MB)</a>
+              <button type="button" class="btn btn-obsidian" data-copy="db3953fb87a3845efdcf0d78da202d544eb458ec0345d75ec2f2bfb3ee0bb64d" data-i18n="dl.copy_sha">Copy SHA256</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="release-note reveal">
+          <div>
+            <span data-i18n="dl.verify_hint">Verify after download:</span>
+            <code>shasum -a 256 NDBus-1.0.0-universal.dmg</code>
+          </div>
+          <button type="button" class="btn btn-obsidian btn-sm" data-copy="shasum -a 256 NDBus-1.0.0-universal.dmg" data-i18n="dl.copy_cmd">Copy Command</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <img data-asset="appIcon" src="assets/app-icon.png" alt="" width="20" height="20" style="border-radius:5px;">
+        <span data-i18n="footer.copy">NDBus 1.0.0 · MIT License · Open Source &amp; Donation-Only</span>
+      </div>
+      <div class="footer-links">
+        <a href="#top" data-i18n="footer.top">Back to Top</a>
+        <a href="#download" data-i18n="footer.checksums">Checksums</a>
+        <a href="https://existential.audio/blackhole/" target="_blank" rel="noopener noreferrer" data-i18n="footer.blackhole">BlackHole (Non-Affiliated Fallback)</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Obsidian Lightbox Modal -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="lightbox-dialog">
+      <div class="lightbox-bar">
+        <span id="lightbox-caption"></span>
+        <button type="button" id="lightbox-close" class="lightbox-close" aria-label="Close">&times;</button>
+      </div>
+      <img id="lightbox-img" src="" alt="">
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span class="oled-dot" aria-hidden="true"></span>
+    <span id="toast-text">Copied ✓</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var SHARED_ASSETS = {
+        appIcon: 'assets/app-icon.png',
+        dmgInstaller: 'assets/dmg-installer.jpg'
+      };
+
+      var ASSETS = {
+        en: {
+          appIcon: SHARED_ASSETS.appIcon,
+          demoLive: 'assets/demo-live-en.gif',
+          demoSignal: 'assets/demo-signal-path-en.gif',
+          demoHud: 'assets/demo-hud-en.gif',
+          showcase: 'assets/showcase-en.jpg',
+          dmgInstaller: SHARED_ASSETS.dmgInstaller
+        },
+        ko: {
+          appIcon: SHARED_ASSETS.appIcon,
+          demoLive: 'assets/demo-live-ko.gif',
+          demoSignal: 'assets/demo-signal-path-ko.gif',
+          demoHud: 'assets/demo-hud-ko.gif',
+          showcase: 'assets/showcase-ko.jpg',
+          dmgInstaller: SHARED_ASSETS.dmgInstaller
+        }
+      };
+
+      var CAPTIONS = {
+        en: {
+          demoLive: 'NDBus — Live Menu Bar Control, Crystal Waveform & L/R Peak Meter (96 kHz Bit-Exact)',
+          demoSignal: 'NDBus — Expandable 4-Stage Fiber-Optic Signal Path & CRC32 Verification',
+          demoHud: 'NDBus — Floating Dark-Glass DAC Mini HUD',
+          showcase: 'NDBus 1.0 — Complete Obsidian Glass UI Suite',
+          dmgInstaller: 'NDBus 1.0.0 — Modern Drag-to-Applications macOS DMG Installer'
+        },
+        ko: {
+          demoLive: 'NDBus — 메뉴 막대 컨트롤, 실시간 크리스탈 파형 & L/R 피크 미터 (96 kHz Bit-Exact)',
+          demoSignal: 'NDBus — 4단계 광섬유 신호 경로 & 실시간 CRC32 무결성 검증',
+          demoHud: 'NDBus — 플로팅 다크 글래스 DAC 미니 HUD',
+          showcase: 'NDBus 1.0 — 옵시디언 글래스 전체 UI 쇼케이스',
+          dmgInstaller: 'NDBus 1.0.0 — 모던 드래그 앤 드롭 macOS DMG 설치기'
+        }
+      };
+
+      var I18N = {
+        en: {
+          'meta.title': 'NDBus — Lossless 32-bit Float PCM Thunderbolt Audio Bus for macOS',
+          'nav.features': 'Features',
+          'nav.signal_path': 'Signal Path',
+          'nav.install': 'Install',
+          'nav.specs': 'Specs',
+          'nav.download': 'Download 1.0.0',
+          'hero.badge': 'macOS 14+ · Universal · MIT Open Source',
+          'hero.title_1': 'Two Macs.',
+          'hero.title_2': 'One Bit-Exact DAC.',
+          'hero.subtitle': 'Stream uncompressed 32-bit Float PCM over a direct Thunderbolt cable at 0.4 ms link latency — verified end-to-end with live CRC32 checksums, obsidian dark-glass instrumentation, and a built-in virtual microphone.',
+          'hero.cta_download': 'Download 1.0.0',
+          'hero.cta_install': 'Install Guide',
+          'hero.live_tag': 'LIVE CAPTURE',
+          'chip.pcm': '32-bit Float',
+          'chip.link': '0.4 ms Link',
+          'chip.crc': 'CRC32 Verified',
+          'chip.lang': '10 Languages',
+          'common.click_zoom': 'Click to expand',
+          'features.kicker': 'Precision Instrumentation',
+          'features.title': 'Crafted like a flagship DAC OLED display.',
+          'features.desc': 'Every pixel is engineered in obsidian smoked glass with real-time audio telemetry — zero idle CPU when hidden, zero DSP coloration at 100% volume.',
+          'feat1.tag': 'Live Telemetry',
+          'feat1.title': 'Crystal Waveform & L/R Meter',
+          'feat1.desc': 'Audio-reactive refractive glass waveform paired with a calibrated -48 to 0 dBFS liquid-crystal stereo meter and smooth floating peak-hold needles.',
+          'feat2.tag': 'Bit-Exact Proof',
+          'feat2.title': '4-Stage Signal Path & CRC32',
+          'feat2.desc': 'Inspect every hop from Remote Capture to Main Output DAC. Off-RT sliding-window IEEE CRC32 proves bit-for-bit delivery without touching the audio thread.',
+          'feat3.tag': 'Non-Activating Overlay',
+          'feat3.title': 'Floating Dark-Glass Mini HUD',
+          'feat3.desc': 'Always-on-top DAC readout across all Spaces and full-screen apps without ever stealing keyboard focus. Switch between Off, Auto Toast, and Pinned.',
+          'arch.kicker': 'Zero-Compression Signal Chain',
+          'arch.title': 'End-to-end Thunderbolt optical bus architecture.',
+          'arch.desc': 'No Bluetooth codecs, no AirPlay resampling, no Wi-Fi jitter. Pure 32-bit Float PCM travels straight over your Thunderbolt Bridge cable.',
+          'arch.forward_label': 'Forward Audio Bus — Remote Mac → Main DAC',
+          'arch.n1_title': 'Remote Mac Process Tap',
+          'arch.n1_desc': 'Captures system output directly via native macOS 14.2+ Process Tap — no third-party loopback driver required.',
+          'arch.n2_title': 'Thunderbolt Bridge',
+          'arch.n2_desc': 'Streams raw linear PCM over direct link-local Thunderbolt (169.254.x.x) with ~0.4 ms round-trip link time.',
+          'arch.n3_title': 'Main Mac Engine',
+          'arch.n3_desc': 'Lock-free ring buffer with 100% volume bit-transparent bypass and non-RT sliding-window CRC32 proof.',
+          'arch.n4_title': 'USB Hi-Fi DAC',
+          'arch.n4_desc': 'Auto-matches your DAC sample rate (44.1–192 kHz) and renders straight to CoreAudio hardware output.',
+          'arch.return_label': 'Bidirectional Mic Return',
+          'arch.ret_1': 'Main Mac USB Mic',
+          'arch.ret_3': 'Remote NDBus Mic (CoreAudio HAL)',
+          'install.kicker': 'Zero-Friction Setup',
+          'install.title': 'Install in seconds. No terminal required.',
+          'install.desc': 'A universal macOS bundle with automatic Thunderbolt discovery, live permission checks, and a one-click built-in virtual microphone driver.',
+          'install.s1_title': 'Drag NDBus into Applications',
+          'install.s1_desc': 'Open the signed Universal DMG on both Macs and drag NDBus.app into Applications. Works natively on Apple Silicon and Intel Macs running macOS 14.2 or later.',
+          'install.s2_title': 'Auto-Detect Thunderbolt Bridge',
+          'install.s2_desc': 'Connect a Thunderbolt 3, 4, or 5 cable between your two Macs. NDBus automatically discovers the bridge0 (169.254.x.x) link via Bonjour — zero manual IP configuration.',
+          'install.s3_title': 'Live Permissions & 1-Click NDBus Mic',
+          'install.s3_desc': 'Follow the built-in 4-step guide with real-time Local Network, Microphone, and System Audio status badges. Install the embedded NDBus Mic HAL driver in one click — or seamlessly fall back to non-affiliated BlackHole 2ch.',
+          'specs.kicker': 'Complete Suite & Specs',
+          'specs.title': 'Unified obsidian design across every window.',
+          'specs.desc': 'From the native AppKit menu bar panel and expanded Signal Path to the floating Mini HUD and 4-step Setup Guide.',
+          'spec.k_audio': 'Audio Format',
+          'spec.v_audio': '32-bit Float Linear PCM · 44.1 / 48 / 88.2 / 96 / 176.4 / 192 kHz · Stereo · 100% Volume Bit-Transparent Bypass',
+          'spec.k_link': 'Transport & Latency',
+          'spec.v_link': 'Thunderbolt Bridge (bridge0) / Direct LAN · Uncompressed UDP · ~0.4 ms Link RTT · Auto Bonjour Discovery',
+          'spec.k_integrity': 'Integrity Proof',
+          'spec.v_integrity': 'Off-RT Sliding-Window IEEE CRC32 Verification · Drift Correction (ppm) & Loss/Underrun Counters',
+          'spec.k_mic': 'Virtual Microphone',
+          'spec.v_mic': 'Embedded NDBus Mic CoreAudio HAL Driver (1-Click Install) + BlackHole 2ch Non-Affiliated Fallback',
+          'spec.k_lang': 'Supported Languages (10)',
+          'spec.v_lang': 'English, 한국어, 日本語, 简体中文, 繁體中文, Español, Deutsch, Français, Português (BR), Русский',
+          'spec.k_sys': 'Platform & Privacy',
+          'spec.v_sys': 'macOS 14.2+ · Universal Binary (Apple Silicon & Intel) · 100% Local Link · Zero Telemetry · Zero Cloud',
+          'spec.k_hud': 'Monitoring & HUD',
+          'spec.v_hud': 'Calibrated -48–0 dBFS Liquid-Crystal Peak Meter · Floating Non-Activating Mini HUD (Off / Auto Toast / Pinned)',
+          'spec.k_license': 'License & Philosophy',
+          'spec.v_license': 'MIT Open Source · Free Forever · Voluntary Donation Support Only · No Ads, No Subscriptions, No Lock-in',
+          'dl.kicker': 'Release 1.0.0 · Universal Binary',
+          'dl.title': 'Download & verify checksums.',
+          'dl.desc': 'Choose the drag-and-drop DMG installer or portable ZIP archive. Verify integrity locally with macOS shasum.',
+          'dl.dmg_meta': '6.7 MB · macOS Drag-to-Applications Installer (Recommended)',
+          'dl.zip_meta': '4.2 MB · Portable Universal App Archive',
+          'dl.recommended': 'Recommended',
+          'dl.btn_dmg': 'Download DMG (6.7 MB)',
+          'dl.btn_zip': 'Download ZIP (4.2 MB)',
+          'dl.copy_sha': 'Copy SHA256',
+          'dl.verify_hint': 'Verify after download:',
+          'dl.copy_cmd': 'Copy Command',
+          'footer.copy': 'NDBus 1.0.0 · MIT License · Open Source & Donation-Only',
+          'footer.top': 'Back to Top',
+          'footer.checksums': 'Checksums',
+          'footer.blackhole': 'BlackHole (Non-Affiliated Fallback)',
+          'toast.copied': 'Copied ✓',
+          'toast.release_pending': 'Publish on GitHub Releases to activate direct download for '
+        },
+        ko: {
+          'meta.title': 'NDBus — macOS 썬더볼트 32-bit Float 무손실 오디오 버스',
+          'nav.features': '기능',
+          'nav.signal_path': '신호 경로',
+          'nav.install': '설치',
+          'nav.specs': '사양',
+          'nav.download': '1.0.0 다운로드',
+          'hero.badge': 'macOS 14+ · Universal · MIT 오픈소스',
+          'hero.title_1': '두 대의 Mac을',
+          'hero.title_2': '하나의 Bit-Exact DAC로.',
+          'hero.subtitle': '썬더볼트 케이블 직결로 비압축 32-bit Float PCM을 전송 0.4 ms 지연으로 공유합니다. 실시간 CRC32 무결성 검증, 옵시디언 글래스 미터링, 원클릭 내장 가상 마이크까지 모두 담았습니다.',
+          'hero.cta_download': '1.0.0 다운로드',
+          'hero.cta_install': '설치 가이드',
+          'hero.live_tag': '실시간 구동',
+          'chip.pcm': '32-bit Float',
+          'chip.link': '전송 0.4 ms',
+          'chip.crc': 'CRC32 검증',
+          'chip.lang': '10개 언어',
+          'common.click_zoom': '클릭하여 확대',
+          'features.kicker': '정밀 계측 인터페이스',
+          'features.title': '플래그십 DAC OLED처럼 정교한 UI.',
+          'features.desc': '옵시디언 스모크드 글래스 위에 실시간 오디오 텔레메트리를 정밀하게 구현했습니다. 숨김 상태 CPU 0%, 볼륨 100% 시 무손실 원음 패스스루를 유지합니다.',
+          'feat1.tag': '실시간 텔레메트리',
+          'feat1.title': '크리스탈 파형 & L/R 피크 미터',
+          'feat1.desc': '음악에 반응하는 굴절 글래스 파형과 -48~0 dBFS 정밀 리퀴드 크리스탈 스테레오 미터, 부드러운 피크 홀드 바늘로 출력을 한눈에 확인합니다.',
+          'feat2.tag': 'Bit-Exact 증명',
+          'feat2.title': '4단계 신호 경로 & CRC32 검증',
+          'feat2.desc': '원격 캡처부터 메인 출력 DAC까지 모든 경로를 투명하게 공개합니다. 오디오 스레드를 건드리지 않는 비실시간 IEEE CRC32 검증으로 비트 일치를 증명합니다.',
+          'feat3.tag': '포커스 비침해 오버레이',
+          'feat3.title': '플로팅 다크 글래스 미니 HUD',
+          'feat3.desc': '전체 화면 앱과 모든 스페이스 위에서도 키보드 포커스를 뺏지 않는 상시 DAC 인디케이터. 끔 · 자동 토스트 · 고정 3가지 모드를 지원합니다.',
+          'arch.kicker': '무압축 광섬유 신호 체인',
+          'arch.title': '끝에서 끝까지 무손실 썬더볼트 오디오 버스.',
+          'arch.desc': '블루투스 코덱 압축, AirPlay 리샘플링, Wi-Fi 지터 없이 순수 32-bit Float PCM을 썬더볼트 브릿지 케이블로 직결 전송합니다.',
+          'arch.forward_label': '정방향 오디오 버스 — 원격 Mac → 메인 DAC',
+          'arch.n1_title': '원격 Mac Process Tap',
+          'arch.n1_desc': 'macOS 14.2+ 기본 CoreAudio Process Tap으로 시스템 소리를 직접 캡처해 별도 루프백 드라이버가 필요 없습니다.',
+          'arch.n2_title': '썬더볼트 브릿지',
+          'arch.n2_desc': '링크 로컬(169.254.x.x) 직결 경로로 비압축 PCM을 약 0.4 ms 전송 지연으로 스트리밍합니다.',
+          'arch.n3_title': '메인 Mac 오디오 엔진',
+          'arch.n3_desc': '락-프리 링 버퍼, 볼륨 100% DSP 바이패스, 비실시간 슬라이딩 윈도우 CRC32 무결성 검증을 수행합니다.',
+          'arch.n4_title': 'USB Hi-Fi DAC 출력',
+          'arch.n4_desc': '연결된 DAC의 샘플레이트(44.1–192 kHz)를 1:1 자동 동기화하여 CoreAudio 하드웨어로 출력합니다.',
+          'arch.return_label': '양방향 마이크 리턴 경로',
+          'arch.ret_1': '메인 Mac USB 마이크',
+          'arch.ret_3': '원격 NDBus Mic (CoreAudio HAL)',
+          'install.kicker': '간편 설치',
+          'install.title': '터미널 없이 단 몇 초 만에 설치 완료.',
+          'install.desc': '유니버설 macOS 앱 번들에 썬더볼트 자동 탐색, 실시간 권한 확인, 원클릭 가상 마이크 설치기까지 모두 내장되어 있습니다.',
+          'install.s1_title': 'Applications 폴더로 드래그 설치',
+          'install.s1_desc': '서명된 유니버설 DMG를 두 대의 Mac에서 열어 NDBus.app을 Applications로 드래그하세요. Apple Silicon과 Intel(macOS 14.2+)을 모두 네이티브 지원합니다.',
+          'install.s2_title': '썬더볼트 브릿지 자동 감지',
+          'install.s2_desc': '썬더볼트 3·4·5 케이블만 연결하면 Bonjour가 bridge0(169.254.x.x) 링크를 자동으로 찾아 연결합니다. 수동 IP 입력이 필요 없습니다.',
+          'install.s3_title': '실시간 권한 확인 & 원클릭 NDBus Mic',
+          'install.s3_desc': '4단계 설치 가이드에서 로컬 네트워크·마이크·시스템 오디오 녹음 권한 상태를 실시간 확인하고 내장 NDBus Mic 드라이버를 클릭 한 번으로 설치합니다(비제휴 BlackHole 2ch 폴백도 지원).',
+          'specs.kicker': '전체 UI 및 기술 사양',
+          'specs.title': '모든 창에 일관된 옵시디언 글래스 완성도.',
+          'specs.desc': '네이티브 AppKit 메뉴 막대 패널, 4단계 신호 경로, 플로팅 미니 HUD, 4단계 설치 가이드까지 하나의 플래그십 패밀리로 설계했습니다.',
+          'spec.k_audio': '오디오 포맷',
+          'spec.v_audio': '32-bit Float Linear PCM · 44.1 / 48 / 88.2 / 96 / 176.4 / 192 kHz · 스테레오 · 볼륨 100% 무손실 패스스루',
+          'spec.k_link': '전송 및 지연',
+          'spec.v_link': '썬더볼트 브릿지(bridge0) / 유선 LAN · 비압축 UDP · 전송 약 0.4 ms · Bonjour 자동 탐색',
+          'spec.k_integrity': '무결성 검증',
+          'spec.v_integrity': '비실시간 슬라이딩 윈도우 IEEE CRC32 검증 · ASRC 드리프트(ppm) 및 손실/언더런 계측',
+          'spec.k_mic': '가상 마이크',
+          'spec.v_mic': '내장 NDBus Mic CoreAudio HAL 드라이버(원클릭 설치) + BlackHole 2ch(비제휴) 폴백 지원',
+          'spec.k_lang': '지원 언어 (10개)',
+          'spec.v_lang': '한국어, English, 日本語, 简体中文, 繁體中文, Español, Deutsch, Français, Português (BR), Русский',
+          'spec.k_sys': '플랫폼 및 개인정보',
+          'spec.v_sys': 'macOS 14.2+ · Universal Binary (Apple Silicon & Intel) · 100% 로컬 연결 · 텔레메트리·클라우드 없음',
+          'spec.k_hud': '모니터링 & HUD',
+          'spec.v_hud': '-48~0 dBFS 리퀴드 크리스탈 피크 미터 · 포커스 비침해 플로팅 미니 HUD (끔 / 자동 토스트 / 고정)',
+          'spec.k_license': '라이선스 및 운영',
+          'spec.v_license': 'MIT 오픈소스 · 영구 무료 · 자발적 후원 전용 · 광고·구독·락인 없음',
+          'dl.kicker': 'Release 1.0.0 · Universal Binary',
+          'dl.title': '다운로드 및 SHA-256 무결성 검증.',
+          'dl.desc': '드래그 설치용 DMG 또는 포터블 ZIP 중 선택해 다운로드하고 macOS shasum으로 무결성을 확인하세요.',
+          'dl.dmg_meta': '6.7 MB · macOS 드래그 앤 드롭 설치 이미지 (권장)',
+          'dl.zip_meta': '4.2 MB · 포터블 유니버설 앱 압축 파일',
+          'dl.recommended': '권장',
+          'dl.btn_dmg': 'DMG 다운로드 (6.7 MB)',
+          'dl.btn_zip': 'ZIP 다운로드 (4.2 MB)',
+          'dl.copy_sha': 'SHA256 복사',
+          'dl.verify_hint': '다운로드 후 검증 명령:',
+          'dl.copy_cmd': '명령 복사',
+          'footer.copy': 'NDBus 1.0.0 · MIT 라이선스 · 무료 오픈소스 (자발적 후원 전용)',
+          'footer.top': '맨 위로',
+          'footer.checksums': '체크섬',
+          'footer.blackhole': 'BlackHole (비제휴 폴백 드라이버)',
+          'toast.copied': '복사됨 ✓',
+          'toast.release_pending': 'GitHub Releases 배포 후 직접 다운로드가 연결됩니다: '
+        }
+      };
+
+      var currentLang = 'en';
+
+      function detectInitialLang() {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var q = (params.get('lang') || '').toLowerCase();
+          if (q === 'ko' || q === 'en') return q;
+        } catch (e) {}
+        try {
+          var saved = localStorage.getItem('ndbus-lang');
+          if (saved === 'ko' || saved === 'en') return saved;
+        } catch (e) {}
+        var navLang = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
+        return navLang.indexOf('ko') === 0 ? 'ko' : 'en';
+      }
+
+      function applyLanguage(lang, persist) {
+        currentLang = lang === 'ko' ? 'ko' : 'en';
+        var dict = I18N[currentLang];
+        document.documentElement.lang = currentLang;
+        document.title = dict['meta.title'];
+
+        var nodes = document.querySelectorAll('[data-i18n]');
+        for (var i = 0; i < nodes.length; i++) {
+          var key = nodes[i].getAttribute('data-i18n');
+          if (dict[key]) nodes[i].textContent = dict[key];
+        }
+
+        var imgs = document.querySelectorAll('[data-asset]');
+        for (var j = 0; j < imgs.length; j++) {
+          var assetKey = imgs[j].getAttribute('data-asset');
+          if (ASSETS[currentLang][assetKey]) {
+            imgs[j].src = ASSETS[currentLang][assetKey];
+          }
+        }
+
+        var btns = document.querySelectorAll('.lang-btn');
+        for (var k = 0; k < btns.length; k++) {
+          var isActive = btns[k].getAttribute('data-lang') === currentLang;
+          btns[k].classList.toggle('active', isActive);
+          btns[k].setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        }
+
+        if (persist) {
+          try { localStorage.setItem('ndbus-lang', currentLang); } catch (e) {}
+        }
+      }
+
+      // Toast helper
+      var toastTimer = null;
+      var toastEl = document.getElementById('toast');
+      var toastTextEl = document.getElementById('toast-text');
+      function showToast(msg) {
+        toastTextEl.textContent = msg;
+        toastEl.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove('show');
+        }, 2400);
+      }
+
+      // Copy buttons
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text);
+        }
+        return new Promise(function (resolve, reject) {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      document.addEventListener('click', function (ev) {
+        var langBtn = ev.target.closest('.lang-btn');
+        if (langBtn) {
+          applyLanguage(langBtn.getAttribute('data-lang'), true);
+          return;
+        }
+
+        var copyBtn = ev.target.closest('[data-copy]');
+        if (copyBtn) {
+          var val = copyBtn.getAttribute('data-copy');
+          copyText(val).then(function () {
+            showToast(I18N[currentLang]['toast.copied']);
+          }).catch(function () {
+            showToast(I18N[currentLang]['toast.copied']);
+          });
+          return;
+        }
+
+        var placeholderLink = ev.target.closest('[data-release-placeholder]');
+        if (placeholderLink && placeholderLink.getAttribute('href') === '#download') {
+          ev.preventDefault();
+          var file = placeholderLink.getAttribute('data-release-placeholder');
+          showToast(I18N[currentLang]['toast.release_pending'] + file);
+          return;
+        }
+
+        var zoomTrigger = ev.target.closest('[data-lightbox]');
+        if (zoomTrigger) {
+          openLightbox(zoomTrigger.getAttribute('data-lightbox'));
+        }
+      });
+
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') {
+          closeLightbox();
+          return;
+        }
+        if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.hasAttribute('data-lightbox')) {
+          ev.preventDefault();
+          openLightbox(ev.target.getAttribute('data-lightbox'));
+        }
+      });
+
+      // Lightbox
+      var lightboxEl = document.getElementById('lightbox');
+      var lightboxImg = document.getElementById('lightbox-img');
+      var lightboxCaption = document.getElementById('lightbox-caption');
+      var lightboxClose = document.getElementById('lightbox-close');
+
+      function openLightbox(assetKey) {
+        var src = ASSETS[currentLang][assetKey];
+        if (!src) return;
+        lightboxImg.src = src;
+        lightboxImg.alt = CAPTIONS[currentLang][assetKey] || '';
+        lightboxCaption.textContent = CAPTIONS[currentLang][assetKey] || '';
+        lightboxEl.classList.add('open');
+        lightboxEl.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        if (!lightboxEl.classList.contains('open')) return;
+        lightboxEl.classList.remove('open');
+        lightboxEl.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
+
+      lightboxClose.addEventListener('click', closeLightbox);
+      lightboxEl.addEventListener('click', function (ev) {
+        if (ev.target === lightboxEl) closeLightbox();
+      });
+
+      // Scroll Reveal (respects prefers-reduced-motion)
+      var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var reveals = document.querySelectorAll('.reveal');
+      if (reduceMotion || !('IntersectionObserver' in window)) {
+        for (var r = 0; r < reveals.length; r++) reveals[r].classList.add('visible');
+      } else {
+        var io = new IntersectionObserver(function (entries) {
+          for (var e = 0; e < entries.length; e++) {
+            if (entries[e].isIntersecting) {
+              entries[e].target.classList.add('visible');
+              io.unobserve(entries[e].target);
+            }
+          }
+        }, { threshold: 0.12 });
+        for (var idx = 0; idx < reveals.length; idx++) io.observe(reveals[idx]);
+      }
+
+      // Dual Refractive Crystal Waveform Canvas (ObsidianControls harmonic DNA)
+      var canvas = document.getElementById('hero-wave');
+      var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+      var rafId = null;
+      var phase = 0;
+      var lastTs = 0;
+
+      function resizeCanvas() {
+        if (!canvas) return;
+        var rect = canvas.getBoundingClientRect();
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawFilament(width, height, p, ampScale, freq, harmonicScale, strokeStyle, lineWidth) {
+        var steps = 160;
+        var midY = height * 0.54;
+        var amp = Math.min(height * 0.20, 110) * ampScale;
+        ctx.beginPath();
+        for (var s = 0; s <= steps; s++) {
+          var t = s / steps;
+          var x = t * width;
+          var centered = (t - 0.5) * 2.0;
+          var env = Math.exp(-centered * centered * 2.3);
+          var wave = Math.sin(centered * Math.PI * freq + p) + harmonicScale * Math.sin(centered * Math.PI * (freq * 1.65) - p * 0.7);
+          var y = midY + env * amp * wave;
+          if (s === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+      }
+
+      function renderWave(ts) {
+        if (!ctx || !canvas) return;
+        var rect = canvas.getBoundingClientRect();
+        var w = rect.width;
+        var h = rect.height;
+        if (lastTs) {
+          var dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+          phase += dt * 1.15;
+        }
+        lastTs = ts;
+
+        ctx.clearRect(0, 0, w, h);
+
+        var gradPlatinum = ctx.createLinearGradient(0, 0, w, 0);
+        gradPlatinum.addColorStop(0.0, 'rgba(210, 224, 245, 0)');
+        gradPlatinum.addColorStop(0.25, 'rgba(210, 224, 245, 0.14)');
+        gradPlatinum.addColorStop(0.55, 'rgba(242, 248, 255, 0.24)');
+        gradPlatinum.addColorStop(0.85, 'rgba(147, 197, 253, 0.14)');
+        gradPlatinum.addColorStop(1.0, 'rgba(147, 197, 253, 0)');
+
+        var gradNeon = ctx.createLinearGradient(0, 0, w, 0);
+        gradNeon.addColorStop(0.0, 'rgba(34, 255, 136, 0)');
+        gradNeon.addColorStop(0.35, 'rgba(34, 255, 136, 0.11)');
+        gradNeon.addColorStop(0.65, 'rgba(34, 255, 136, 0.22)');
+        gradNeon.addColorStop(1.0, 'rgba(34, 255, 136, 0)');
+
+        drawFilament(w, h, phase, 1.0, 2.35, 0.24, gradPlatinum, 1.4);
+        drawFilament(w, h, -phase * 0.78 + 0.9, 0.78, 2.05, 0.18, gradNeon, 1.2);
+        drawFilament(w, h, phase * 1.35 + 1.8, 0.50, 3.10, 0.12, 'rgba(255, 255, 255, 0.06)', 0.9);
+
+        if (!reduceMotion && !document.hidden) {
+          rafId = window.requestAnimationFrame(renderWave);
+        } else {
+          rafId = null;
+        }
+      }
+
+      function startWave() {
+        if (!ctx) return;
+        resizeCanvas();
+        if (reduceMotion) {
+          renderWave(0);
+          return;
+        }
+        if (!rafId && !document.hidden) {
+          lastTs = 0;
+          rafId = window.requestAnimationFrame(renderWave);
+        }
+      }
+
+      function stopWave() {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      window.addEventListener('resize', function () {
+        resizeCanvas();
+        if (reduceMotion) renderWave(0);
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) stopWave();
+        else startWave();
+      });
+
+      applyLanguage(detectInitialLang(), false);
+      startWave();
+    })();
+  </script>
+</body>
+</html>
