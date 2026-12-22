@@ -15,7 +15,7 @@
 
 - CoreAudio loads third-party HAL plug-ins inside its isolated driver host (`com.apple.audio.Core-Audio-Driver-Service`), running under `_coreaudiod` with sandbox enforcement.
 - For local development, `build-driver.sh` applies an ad-hoc signature (`--sign -`). For public distribution, sign with a **Developer ID Application** certificate (`--sign-identity "Developer ID Application: ..."`) and notarize the release package.
-- If macOS refuses to load an ad-hoc signed HAL driver on a given system, NDBus automatically falls back to **BlackHole 2ch** (`brew install blackhole-2ch`).
+- Public releases are signed with an Apple Developer ID certificate and notarized so CoreAudio loads `NDBusMic.driver` cleanly on macOS 14.2+.
 
 ## Shared Memory Security Model
 

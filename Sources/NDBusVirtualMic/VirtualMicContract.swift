@@ -4,8 +4,6 @@ import NDBusCore
 public enum VirtualMicBackendKind: String, Codable, Sendable, CaseIterable {
     /// `Drivers/NDBusMic` HAL 드라이버 + 공유 메모리(`/ndbus.mic.v1`).
     case halDriver
-    /// BlackHole 2ch 장치로 재생해 가상 마이크로 씀.
-    case blackHole
     /// 사용 가능한 백엔드 없음.
     case none
 }
@@ -47,7 +45,6 @@ public enum VirtualMicBackendFactory {
     /// 이미 조회한 장치 목록에도 같은 선택 규칙을 적용합니다.
     public static func detectStatus(devices: [AudioDeviceInfo]) -> VirtualMicStatus {
         if let device = device(for: .halDriver, in: devices) { return status(for: .halDriver, device: device) }
-        if let device = device(for: .blackHole, in: devices) { return status(for: .blackHole, device: device) }
         return status(for: .none, device: nil)
     }
 
@@ -60,7 +57,6 @@ public enum VirtualMicBackendFactory {
     public static func make(kind: VirtualMicBackendKind) -> any VirtualMicSink {
         switch kind {
         case .halDriver: HALSharedMemoryVirtualMicSink()
-        case .blackHole: BlackHoleVirtualMicSink()
         case .none: UnavailableVirtualMicSink()
         }
     }
@@ -70,9 +66,6 @@ public enum VirtualMicBackendFactory {
         case .halDriver:
             return devices.first { $0.uid == "com.ndbus.mic.device" && $0.inputChannels >= 2 }
                 ?? devices.first { $0.name == "NDBus Mic" && $0.inputChannels >= 2 }
-        case .blackHole:
-            return devices.first { $0.name == "BlackHole 2ch" && $0.inputChannels >= 2 && $0.outputChannels >= 2 }
-                ?? devices.first { $0.name == "BlackHole" && $0.outputChannels >= 2 }
         case .none: return nil
         }
     }
@@ -81,8 +74,7 @@ public enum VirtualMicBackendFactory {
         let message: String
         switch kind {
         case .halDriver: message = device?.name ?? "Please install the NDBus Mic driver."
-        case .blackHole: message = device?.name ?? "Please install BlackHole 2ch: brew install blackhole-2ch"
-        case .none: message = "Please install NDBus Mic or BlackHole 2ch: brew install blackhole-2ch"
+        case .none: message = "Please install the built-in NDBus Mic driver from Setup Guide."
         }
         return VirtualMicStatus(kind: kind, isInstalled: device != nil, isReady: device != nil && error == nil,
                                 isStreaming: false, format: nil, message: error ?? message)

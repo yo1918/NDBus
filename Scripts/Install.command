@@ -171,16 +171,16 @@ if [[ -d "$DRIVER" ]]; then
             if "$SCRIPT_DIR/install-driver.sh" install; then
                 say "    $(msg "Virtual microphone installed. Reboot if it does not appear in Sound settings." "가상 마이크를 설치했습니다. 소리 설정에 보이지 않으면 재시동해 주세요.")"
             else
-                say "    $(msg "Driver install was blocked. You can install BlackHole 2ch as a fallback: brew install blackhole-2ch" "가상 마이크 설치가 막혔습니다. 대신 BlackHole 2ch를 설치할 수 있습니다: brew install blackhole-2ch")"
+                say "    $(msg "Driver installation failed. You can retry from NDBus Setup Guide on the Remote Mac." "가상 마이크 드라이버 설치에 실패했습니다. 원격 맥의 NDBus 설치 가이드에서 다시 시도해 주세요.")"
             fi
         else
-            say "    $(msg "install-driver.sh not found. Install BlackHole 2ch as an alternative: https://existential.audio/blackhole/" "install-driver.sh가 없습니다. 대신 BlackHole 2ch를 설치해 주세요: https://existential.audio/blackhole/")"
+            say "    $(msg "install-driver.sh not found. Open NDBus Setup Guide on the Remote Mac to install NDBus Mic." "install-driver.sh를 찾지 못했습니다. 원격 맥에서 NDBus 설치 가이드를 열어 NDBus Mic을 설치해 주세요.")"
         fi
     else
         say "    $(msg "Skipped (not needed on the Main Mac)." "건너뜁니다(메인 맥에는 필요하지 않습니다).")"
     fi
 else
-    say "    $(msg "NDBusMic.driver not found next to installer; skipped." "NDBusMic.driver가 없어 건너뜁니다. 원격 맥에는 드라이버 또는 BlackHole 2ch가 필요합니다.")"
+    say "    $(msg "NDBusMic.driver not found next to installer; skipped. Install NDBus Mic from Setup Guide on the Remote Mac." "NDBusMic.driver가 없어 건너뜁니다. 원격 맥에서 NDBus 설치 가이드를 열어 NDBus Mic을 설치해 주세요.")"
 fi
 
 # 3) Launch at Login

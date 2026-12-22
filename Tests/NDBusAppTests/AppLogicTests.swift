@@ -209,12 +209,15 @@ final class AppLogicTests: XCTestCase {
 
     func testVirtualMicBadge() {
         XCTAssertEqual(VirtualMicBadge.make(backend: "halDriver", isReady: true), .ndbusMic)
-        XCTAssertEqual(VirtualMicBadge.make(backend: "blackHole", isReady: true), .blackHole)
+        XCTAssertEqual(VirtualMicBadge.make(backend: "unknownBackend", isReady: true), .missing)
         XCTAssertEqual(VirtualMicBadge.make(backend: "none", isReady: false), .missing)
         XCTAssertEqual(VirtualMicBadge.make(backend: "halDriver", isReady: false), .missing)
         XCTAssertEqual(Wording.virtualMic(.ndbusMic, l10n: en), "NDBus Mic Ready")
-        XCTAssertEqual(Wording.virtualMic(.blackHole, streaming: true, l10n: en), "BlackHole 2ch Ready · Receiving")
+        XCTAssertEqual(Wording.virtualMic(.ndbusMic, streaming: true, l10n: en), "NDBus Mic Ready · Receiving")
         XCTAssertEqual(Wording.virtualMic(.missing, streaming: true, l10n: ko), "가상 마이크 미설치")
+        let guide = Wording.virtualMicGuide(l10n: en)
+        XCTAssertTrue(guide.contains("NDBus Mic"))
+        XCTAssertFalse(guide.lowercased().contains("blackhole"))
     }
 
     func testOriginalSoundOnlyAtExactlyOneHundredPercent() {

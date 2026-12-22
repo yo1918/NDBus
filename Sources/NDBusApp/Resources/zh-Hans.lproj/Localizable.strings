@@ -48,11 +48,9 @@
 /* 虚拟麦克风 */
 "vmic.ndbus_ready" = "NDBus Mic 已就绪";
 "vmic.ndbus_streaming" = "NDBus Mic 已就绪 · 接收中";
-"vmic.blackhole_ready" = "BlackHole 2ch 已就绪";
-"vmic.blackhole_streaming" = "BlackHole 2ch 已就绪 · 接收中";
 "vmic.missing" = "未安装虚拟麦克风";
 "vmic.checking" = "正在检测虚拟麦克风";
-"vmic.guide" = "远程 Mac 未安装虚拟麦克风。请重新运行 Install.command 或安装 BlackHole 2ch。";
+"vmic.guide" = "远程 Mac 未安装 NDBus Mic。请在远程 Mac 上打开设置指南以安装 NDBus Mic。";
 
 /* 音频流摘要 */
 "quality.paused" = "已暂停。打开开关即可立即恢复。";
@@ -113,7 +111,6 @@
 "setup.vmic_install_desc" = "安装内置虚拟麦克风驱动即可在此 Mac 上使用主 Mac 的麦克风，无需任何第三方软件。";
 "setup.vmic_install_button" = "安装 NDBus Mic";
 "setup.vmic_installing" = "正在安装...";
-"setup.vmic_blackhole_note" = "可选备用方案：若已安装 BlackHole 2ch，系统也会自动识别。";
 "setup.open_sound_settings" = "打开声音设置";
 "setup.done_button" = "完成";
 "setup.driver_installed" = "NDBus Mic 安装完成！如果声音设置中未显示，请重启 Mac。";

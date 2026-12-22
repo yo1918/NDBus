@@ -3,7 +3,6 @@ import NDBusCore
 
 typealias MicDeviceList = @Sendable () throws -> [AudioDeviceInfo]
 typealias SharedMicProducer = @Sendable (Double) throws -> SharedMemoryRingBuffer
-typealias BlackHolePlayerFactory = @Sendable (AudioDeviceInfo, OutputRenderer) -> any BlackHolePlayback
 
 private func validate(_ format: PCMFormat) throws {
     guard format.channels == 2, HiResSampleRate.isSupported(format.sampleRate) else {
@@ -109,90 +108,6 @@ public final class HALSharedMemoryVirtualMicSink: VirtualMicSink, @unchecked Sen
             status.isStreaming = false
             status.format = nil
         }
-    }
-}
-
-protocol BlackHolePlayback: AnyObject {
-    func start(bufferFrames: UInt32?) throws
-    func stop()
-}
-
-extension AudioOutputPlayer: BlackHolePlayback {}
-
-public final class BlackHoleVirtualMicSink: VirtualMicSink, @unchecked Sendable {
-    private let lock = NSLock()
-    private let devices: MicDeviceList
-    private let makePlayer: BlackHolePlayerFactory
-    private var status: VirtualMicStatus
-    private var playback: (renderer: OutputRenderer, player: any BlackHolePlayback)?
-
-    public convenience init() {
-        self.init(devices: AudioDeviceManager.devices)
-    }
-
-    init(devices: @escaping MicDeviceList, makePlayer: @escaping BlackHolePlayerFactory = {
-        AudioOutputPlayer(deviceID: $0.id, renderer: $1)
-    }) {
-        self.devices = devices
-        self.makePlayer = makePlayer
-        status = VirtualMicBackendFactory.status(
-            for: .blackHole, device: VirtualMicBackendFactory.device(for: .blackHole, in: (try? devices()) ?? [])
-        )
-    }
-
-    deinit { stop() }
-
-    public var state: VirtualMicSinkState { lock.withLock { status.sinkState } }
-
-    public func start(format: PCMFormat) throws {
-        try validate(format)
-        try lock.withLock {
-            stopPlayback()
-            let device = VirtualMicBackendFactory.device(for: .blackHole, in: try devices())
-            status = VirtualMicBackendFactory.status(for: .blackHole, device: device)
-            guard let device else { throw NDBusError(status.message) }
-            guard PCMPacket.sampleRateRange.contains(device.nominalSampleRate) else {
-                status = VirtualMicBackendFactory.status(for: .blackHole, device: device,
-                                                         error: "Unable to read BlackHole sample rate.")
-                throw NDBusError(status.message)
-            }
-
-            // BlackHole의 공칭 레이트와 버퍼 크기는 다른 앱에서도 쓰므로 현재 설정을 사용합니다.
-            let frames = AudioDeviceManager.bufferFrameSize(device.id) ?? 512
-            let renderer = OutputRenderer(sourceFormat: format, outputSampleRate: device.nominalSampleRate,
-                                          preset: .lowLatency, expectedBlockFrames: Int(frames))
-            let player = makePlayer(device, renderer)
-            do {
-                try player.start(bufferFrames: nil)
-            } catch {
-                player.stop()
-                status = VirtualMicBackendFactory.status(for: .blackHole, device: device, error: String(describing: error))
-                throw error
-            }
-            playback = (renderer, player)
-            status.isStreaming = true
-            status.format = format
-        }
-    }
-
-    @discardableResult
-    public func write(_ samples: UnsafePointer<Float>, frames: Int) -> Int {
-        lock.withLock { playback?.renderer.producer.write(samples, frames: frames) ?? 0 }
-    }
-
-    public func markDiscontinuity() {
-        lock.withLock { playback?.renderer.markDiscontinuity() }
-    }
-
-    public func stop() {
-        lock.withLock { stopPlayback() }
-    }
-
-    private func stopPlayback() {
-        playback?.player.stop()
-        playback = nil
-        status.isStreaming = false
-        status.format = nil
     }
 }
 

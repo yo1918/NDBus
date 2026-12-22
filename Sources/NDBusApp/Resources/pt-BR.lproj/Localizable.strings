@@ -48,11 +48,9 @@
 /* Microfone virtual */
 "vmic.ndbus_ready" = "NDBus Mic pronto";
 "vmic.ndbus_streaming" = "NDBus Mic pronto · Recebendo";
-"vmic.blackhole_ready" = "BlackHole 2ch pronto";
-"vmic.blackhole_streaming" = "BlackHole 2ch pronto · Recebendo";
 "vmic.missing" = "Microfone virtual não instalado";
 "vmic.checking" = "Verificando microfone virtual";
-"vmic.guide" = "Nenhum microfone virtual encontrado no Mac remoto. Execute Install.command novamente ou instale o BlackHole 2ch.";
+"vmic.guide" = "O NDBus Mic não está instalado no Mac remoto. Abra o Guia de Configuração no Mac remoto para instalar o NDBus Mic.";
 
 /* Resumo do fluxo */
 "quality.paused" = "Pausado. Ative para retomar imediatamente.";
@@ -113,7 +111,6 @@
 "setup.vmic_install_desc" = "Instale o driver virtual integrado para usar o microfone do Mac principal aqui. Não precisa de software de terceiros.";
 "setup.vmic_install_button" = "Instalar NDBus Mic";
 "setup.vmic_installing" = "Instalando...";
-"setup.vmic_blackhole_note" = "Alternativa opcional: o BlackHole 2ch também é detectado automaticamente se já estiver instalado.";
 "setup.open_sound_settings" = "Abrir Ajustes de Som";
 "setup.done_button" = "Concluir";
 "setup.driver_installed" = "NDBus Mic instalado! Reinicie o Mac se não aparecer em Som.";

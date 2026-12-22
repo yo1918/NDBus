@@ -48,11 +48,9 @@
 /* 가상 마이크 */
 "vmic.ndbus_ready" = "NDBus Mic 준비됨";
 "vmic.ndbus_streaming" = "NDBus Mic 준비됨 · 수신 중";
-"vmic.blackhole_ready" = "BlackHole 2ch 준비됨";
-"vmic.blackhole_streaming" = "BlackHole 2ch 준비됨 · 수신 중";
 "vmic.missing" = "가상 마이크 미설치";
 "vmic.checking" = "가상 마이크 확인 중";
-"vmic.guide" = "원격 맥에 가상 마이크가 없습니다. Install.command를 다시 실행하거나 BlackHole 2ch를 설치해 주세요.";
+"vmic.guide" = "원격 맥에 NDBus Mic이 설치되어 있지 않습니다. 원격 맥에서 설치 가이드를 열어 NDBus Mic을 설치해 주세요.";
 
 /* 음질 요약 */
 "quality.paused" = "일시 정지 상태입니다. 켜면 바로 이어집니다.";
@@ -113,7 +111,6 @@
 "setup.vmic_install_desc" = "메인 맥의 마이크를 이 맥에서 쓰려면 내장 가상 마이크 드라이버를 설치해 주세요. 외부 프로그램은 필요 없습니다.";
 "setup.vmic_install_button" = "NDBus Mic 설치";
 "setup.vmic_installing" = "설치 중...";
-"setup.vmic_blackhole_note" = "선택 사항: BlackHole 2ch가 이미 설치되어 있다면 자동으로 대신 인식합니다.";
 "setup.open_sound_settings" = "사운드 설정 열기";
 "setup.done_button" = "완료";
 "setup.driver_installed" = "NDBus Mic 설치를 마쳤습니다! 사운드 설정에 보이지 않으면 재시동해 주세요.";

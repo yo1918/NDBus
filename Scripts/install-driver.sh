@@ -1,6 +1,6 @@
 #!/bin/bash
 # Installs, uninstalls, or checks the status of the NDBus Mic CoreAudio HAL driver.
-#   Scripts/install-driver.sh {install|uninstall|status|--blackhole-hint}
+#   Scripts/install-driver.sh {install|uninstall|status}
 set -euo pipefail
 
 scripts_dir="${BASH_SOURCE[0]%/*}"
@@ -20,15 +20,6 @@ detect_korean() {
 IS_KO=0
 if detect_korean; then IS_KO=1; fi
 msg() { if [[ "$IS_KO" == 1 ]]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
-
-blackhole_hint() {
-    printf '%s\n' "$(msg \
-        'To install BlackHole 2ch as a fallback, run: brew install blackhole-2ch (or download from https://existential.audio/blackhole/)' \
-        'BlackHole 2ch를 대신 설치하려면 brew install blackhole-2ch를 실행하세요. (공식 사이트: https://existential.audio/blackhole/)')"
-    printf '%s\n' "$(msg \
-        'After installing, restart your Mac and select BlackHole 2ch as your microphone input.' \
-        '설치 후 맥을 재시동하고 마이크 입력에서 BlackHole 2ch를 선택하세요.')"
-}
 
 read_devices() {
     audio_devices=""
@@ -86,12 +77,10 @@ begin_change() {
 install_driver() (
     if [[ ! -d "$bundle" || -L "$bundle" ]]; then
         printf '%s %s\n' "$(msg 'Driver bundle not found:' '설치할 드라이버 번들이 없습니다:')" "$bundle" >&2
-        blackhole_hint
         return 1
     fi
     if ! /usr/bin/codesign -vvv --strict "$bundle"; then
         printf '%s\n' "$(msg 'Driver code signature verification failed.' '드라이버 서명을 확인할 수 없습니다.')" >&2
-        blackhole_hint
         return 1
     fi
 
@@ -103,7 +92,6 @@ install_driver() (
     as_root /bin/chmod -RP go-w "$candidate"
     if [[ -L "$candidate" ]] || ! /usr/bin/codesign -vvv --strict "$candidate"; then
         printf '%s\n' "$(msg 'Staged driver signature verification failed.' '설치용 복사본의 서명을 확인할 수 없습니다.')" >&2
-        blackhole_hint
         return 1
     fi
     if [[ -e "$destination" || -L "$destination" ]]; then
@@ -126,7 +114,6 @@ install_driver() (
     done
     printf '%s\n' "$(msg 'CoreAudio did not recognize NDBus Mic.' 'CoreAudio에서 NDBus Mic을 찾지 못했습니다.')" >&2
     printf '%s %q uninstall\n' "$(msg 'To remove the driver, run:' '드라이버를 제거하려면 실행하세요:')" "$0" >&2
-    blackhole_hint
     return 1
 )
 
@@ -144,7 +131,7 @@ uninstall_driver() (
 )
 
 if (( $# != 1 )); then
-    printf 'Usage: %s {install|uninstall|status|--blackhole-hint}\n' "$0" >&2
+    printf 'Usage: %s {install|uninstall|status}\n' "$0" >&2
     exit 2
 fi
 
@@ -157,11 +144,9 @@ case "$1" in
             exit 1
         fi
         report_device 'NDBus Mic' "$destination" 'NDBus Mic'
-        report_device 'BlackHole 2ch' "$hal_dir/BlackHole2ch.driver" 'BlackHole 2ch|BlackHole'
         ;;
-    --blackhole-hint) blackhole_hint ;;
     *)
-        printf 'Usage: %s {install|uninstall|status|--blackhole-hint}\n' "$0" >&2
+        printf 'Usage: %s {install|uninstall|status}\n' "$0" >&2
         exit 2
         ;;
 esac

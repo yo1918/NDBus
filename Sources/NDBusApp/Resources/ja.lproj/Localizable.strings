@@ -48,11 +48,9 @@
 /* 仮想マイク */
 "vmic.ndbus_ready" = "NDBus Mic 準備完了";
 "vmic.ndbus_streaming" = "NDBus Mic 準備完了 · 受信中";
-"vmic.blackhole_ready" = "BlackHole 2ch 準備完了";
-"vmic.blackhole_streaming" = "BlackHole 2ch 準備完了 · 受信中";
 "vmic.missing" = "仮想マイク未インストール";
 "vmic.checking" = "仮想マイクを確認中";
-"vmic.guide" = "リモートMacに仮想マイクがありません。Install.commandを再実行するか、BlackHole 2chをインストールしてください。";
+"vmic.guide" = "リモートMacに NDBus Mic がインストールされていません。リモートMacでセットアップガイドを開き、NDBus Mic をインストールしてください。";
 
 /* ストリーム概要 */
 "quality.paused" = "一時停止中です。ONにするとすぐに再開します。";
@@ -113,7 +111,6 @@
 "setup.vmic_install_desc" = "メインMacのマイクをこのMacで使うには内蔵の仮想マイクドライバをインストールしてください。外部ソフトは不要です。";
 "setup.vmic_install_button" = "NDBus Mic をインストール";
 "setup.vmic_installing" = "インストール中...";
-"setup.vmic_blackhole_note" = "任意のフォールバック: BlackHole 2ch が既にインストールされている場合は自動検出されます。";
 "setup.open_sound_settings" = "サウンド設定を開く";
 "setup.done_button" = "完了";
 "setup.driver_installed" = "NDBus Mic をインストールしました。サウンド設定に表示されない場合は再起動してください。";

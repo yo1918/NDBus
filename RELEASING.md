@@ -33,8 +33,8 @@ Run `Scripts/release.sh` with your Developer ID and keychain profile:
 
 ```bash
 Scripts/release.sh \
-  --version 1.0.0 \
-  --build-number 1 \
+  --version 1.0.1 \
+  --build-number 2 \
   --arch universal \
   --sign-identity "Developer ID Application: Your Name (ABCDE12345)" \
   --notarize \
@@ -58,12 +58,12 @@ What this automatically performs:
 
 1. Tag the release:
    ```bash
-   git tag -a v1.0.0 -m "Release v1.0.0"
-   git push origin v1.0.0
+   git tag -a v1.0.1 -m "Release v1.0.1"
+   git push origin v1.0.1
    ```
 2. Upload the generated files from `release/` to the GitHub Release:
-   - `NDBus-1.0.0-macOS-Universal.dmg`
-   - `NDBus-1.0.0-macOS-Universal.zip`
+   - `NDBus-1.0.1-macOS-Universal.dmg`
+   - `NDBus-1.0.1-macOS-Universal.zip`
    - `SHA256SUMS.txt`
 
 > **Building without a Developer ID yet?** Omit `--sign-identity`, `--notarize`, and `--keychain-profile` to generate an ad-hoc signed Universal `.zip` and `.dmg` for local testing.

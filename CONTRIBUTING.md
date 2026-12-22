@@ -6,7 +6,7 @@ Contributions are welcome — bug fixes, audio/network improvements, documentati
 
 - `Sources/CNDBusAtomics/` — C11 lock-free atomics and shared-memory ABI v2 header shared between Swift and C.
 - `Sources/NDBusCore/` — CoreAudio Process Tap capture, AUHAL mic capture, HAL output playback, ASRC clock-drift compensation, UDP PCM streaming, TCP control channel, and Thunderbolt Bridge discovery.
-- `Sources/NDBusVirtualMic/` — Virtual microphone sink selection (`NDBusMic.driver` HAL backend + `BlackHole 2ch` automatic fallback).
+- `Sources/NDBusVirtualMic/` — Virtual microphone sink selection (embedded `NDBusMic.driver` CoreAudio HAL shared-memory backend).
 - `Sources/NDBusApp/` — Native SwiftUI macOS menu bar app and 10-language `.lproj` resources.
 - `Drivers/NDBusMic/` — Zero-dependency C11 CoreAudio `AudioServerPlugIn` driver + test harness.
 - `Scripts/` — App bundle builder, one-click installer/uninstaller, driver manager, and notarized release packager.

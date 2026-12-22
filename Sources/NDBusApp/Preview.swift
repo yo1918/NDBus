@@ -188,7 +188,7 @@ enum PreviewScene: String, CaseIterable {
             s.role = .agent
             s.connected = false
             s.bridgeSummary = nil
-            s.virtualMic = .blackHole
+            s.virtualMic = .ndbusMic
             s.virtualMicStreaming = false
             s.canInstallEmbeddedDriver = true
             s.permissions = SetupPermissionsSnapshot(

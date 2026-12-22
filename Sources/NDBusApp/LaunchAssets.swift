@@ -229,7 +229,7 @@ private struct LaunchHeroBannerView: View {
                 .padding(.top, 2)
 
                 HStack(spacing: 10) {
-                    Text("macOS 14+")
+                    Text("macOS 14.2+")
                     Text("·").foregroundStyle(Color.white.opacity(0.28))
                     Text("Universal Binary (Apple Silicon & Intel)")
                 }
@@ -454,7 +454,7 @@ private struct DMGInstallerShowcaseView: View {
                         Image(systemName: "externaldrive.fill")
                             .font(.system(size: 11.5))
                             .foregroundStyle(Color.white.opacity(0.65))
-                        Text("NDBus 1.0.0")
+                        Text("NDBus \(NDBusAppInfo.shortVersion)")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Color.white.opacity(0.88))
                     }

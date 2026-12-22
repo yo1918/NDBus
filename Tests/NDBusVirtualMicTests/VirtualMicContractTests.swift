@@ -3,59 +3,30 @@ import XCTest
 import NDBusCore
 @testable import NDBusVirtualMic
 
-private final class PlaybackProbe: BlackHolePlayback, @unchecked Sendable {
-    var device: AudioDeviceInfo?
-    var renderer: OutputRenderer?
-    var starts = 0
-    var stops = 0
-    var startError: NDBusError?
-
-    func make(device: AudioDeviceInfo, renderer: OutputRenderer) -> any BlackHolePlayback {
-        self.device = device
-        self.renderer = renderer
-        return self
-    }
-
-    func start(bufferFrames: UInt32?) throws {
-        XCTAssertNil(bufferFrames)
-        starts += 1
-        if let startError { throw startError }
-    }
-
-    func stop() { stops += 1 }
-}
-
 final class VirtualMicContractTests: XCTestCase {
     private let hal = AudioDeviceInfo(
         id: 0, uid: "com.ndbus.mic.device", name: "Changed name", manufacturer: "NDBus",
         nominalSampleRate: 48_000, availableSampleRates: HiResSampleRate.supported,
         inputChannels: 2, outputChannels: 0, isDefaultInput: false, isDefaultOutput: false, transportType: 0
     )
-    private let blackHole = AudioDeviceInfo(
-        id: 0, uid: "BlackHole2ch_UID", name: "BlackHole 2ch", manufacturer: "Existential Audio",
+    private let unrelatedDuplex = AudioDeviceInfo(
+        id: 1, uid: "com.example.other.device", name: "Other Loopback 2ch", manufacturer: "Example",
         nominalSampleRate: 48_000, availableSampleRates: HiResSampleRate.supported,
         inputChannels: 2, outputChannels: 2, isDefaultInput: false, isDefaultOutput: false, transportType: 0
     )
 
-    func testFactoryPriorityNameFallbackAndUnavailableStatus() {
-        XCTAssertEqual(VirtualMicBackendFactory.detectStatus(devices: [blackHole, hal]).kind, .halDriver)
+    func testFactoryDetectionNameFallbackAndUnavailableStatus() {
+        XCTAssertEqual(VirtualMicBackendFactory.detectStatus(devices: [unrelatedDuplex, hal]).kind, .halDriver)
         var renamed = hal
         renamed.uid = "other-uid"
         renamed.name = "NDBus Mic"
         XCTAssertTrue(VirtualMicBackendFactory.detectStatus(devices: [renamed]).isReady)
-        XCTAssertEqual(VirtualMicBackendFactory.detectStatus(devices: [blackHole]).kind, .blackHole)
-        var outputOnly = blackHole
-        outputOnly.name = "BlackHole"
-        outputOnly.inputChannels = 0
-        XCTAssertEqual(VirtualMicBackendFactory.detectStatus(devices: [outputOnly]).kind, .blackHole)
-        outputOnly.outputChannels = 0
-        let missing = VirtualMicBackendFactory.detectStatus(devices: [outputOnly])
+        let missing = VirtualMicBackendFactory.detectStatus(devices: [unrelatedDuplex])
         XCTAssertEqual(missing.kind, .none)
         XCTAssertFalse(missing.isInstalled)
         XCTAssertFalse(missing.isReady)
-        XCTAssertTrue(missing.message.contains("brew install blackhole-2ch"))
+        XCTAssertTrue(missing.message.contains("NDBus Mic"))
         XCTAssertTrue(VirtualMicBackendFactory.make(kind: .halDriver) is HALSharedMemoryVirtualMicSink)
-        XCTAssertTrue(VirtualMicBackendFactory.make(kind: .blackHole) is BlackHoleVirtualMicSink)
         XCTAssertEqual(VirtualMicBackendFactory.make(kind: .none).state.backend, "none")
     }
 
@@ -157,78 +128,18 @@ final class VirtualMicContractTests: XCTestCase {
         sink.stop()
     }
 
-    func testAutomaticBlackHoleFeedsRealRendererAndReprimes() throws {
-        let devices = [blackHole]
-        let probe = PlaybackProbe()
-        let sink = VirtualMicBackendFactory.makeDefault(devices: { devices }, makePlayer: probe.make)
-        XCTAssertEqual(sink.state.backend, "blackHole")
-        let source = PCMFormat(sampleRate: 44_100, channels: 2)
-        try sink.start(format: source)
-        XCTAssertEqual(probe.device, blackHole)
-        XCTAssertEqual(probe.starts, 1)
-        XCTAssertEqual(sink.state.format, source)
-        let renderer = try XCTUnwrap(probe.renderer)
-        XCTAssertEqual(renderer.outputSampleRate, 48_000)
-        XCTAssertEqual(renderer.preset, .lowLatency)
-
-        let first = (0..<8_192).map { $0.isMultiple(of: 2) ? Float(0.25) : -0.25 }
-        XCTAssertEqual(first.withUnsafeBufferPointer { sink.write($0.baseAddress!, frames: 4_096) }, 4_096)
-        var output = [Float](repeating: -99, count: 512)
-        renderer.render(into: &output, frames: 256)
-        XCTAssertTrue(output.allSatisfy { $0 == 0 })
-        renderer.render(into: &output, frames: 256)
-        XCTAssertEqual(output[510], 0.25, accuracy: 0.001)
-        XCTAssertEqual(output[511], -0.25, accuracy: 0.001)
-
-        let boundary = renderer.producer.writeIndex.load()
-        let previousReprimes = renderer.reprimeCount
-        sink.markDiscontinuity()
-        XCTAssertEqual(renderer.reprimeCount, previousReprimes + 1)
-        let second = first.map { -2 * $0 }
-        XCTAssertEqual(second.withUnsafeBufferPointer { sink.write($0.baseAddress!, frames: 4_096) }, 4_096)
-        renderer.render(into: &output, frames: 256)
-        XCTAssertEqual(renderer.producer.readIndex.load(), boundary)
-        XCTAssertTrue(output.dropFirst(96 * 2).allSatisfy { $0 == 0 })
-        renderer.render(into: &output, frames: 256)
-        XCTAssertEqual(output[510], -0.5, accuracy: 0.001)
-        XCTAssertEqual(output[511], 0.5, accuracy: 0.001)
-
-        let space = renderer.producer.availableToWrite
-        let tooMuch = [Float](repeating: 0, count: (space + 10) * 2)
-        XCTAssertEqual(tooMuch.withUnsafeBufferPointer { sink.write($0.baseAddress!, frames: space + 10) }, space)
-        sink.stop()
-        XCTAssertEqual(probe.stops, 1)
-        XCTAssertFalse(sink.state.isStreaming)
-        XCTAssertNil(sink.state.format)
-    }
-
-    func testAutomaticFallsBackWhenHALSharedMemoryCannotOpen() throws {
-        let devices = [hal, blackHole]
-        let probe = PlaybackProbe()
+    func testAutomaticPropagatesErrorWhenHALSharedMemoryCannotOpen() throws {
+        let devices = [hal, unrelatedDuplex]
         let sink = VirtualMicBackendFactory.makeDefault(
             devices: { devices },
-            createProducer: { _ in throw NDBusError("test shared memory unavailable") },
-            makePlayer: probe.make
+            createProducer: { _ in throw NDBusError("test shared memory unavailable") }
         )
         XCTAssertEqual(sink.state.backend, "halDriver")
-        try sink.start(format: .stereo48k)
-        XCTAssertEqual(sink.state.backend, "blackHole")
-        XCTAssertTrue(sink.state.isStreaming)
-        XCTAssertEqual(probe.starts, 1)
-        sink.stop()
-    }
-
-    func testBlackHoleStartFailureReleasesPlaybackAndReportsError() {
-        let devices = [blackHole]
-        let probe = PlaybackProbe()
-        probe.startError = NDBusError("test output failed")
-        let sink = BlackHoleVirtualMicSink(devices: { devices }, makePlayer: probe.make)
         XCTAssertThrowsError(try sink.start(format: .stereo48k))
-        XCTAssertEqual(probe.starts, 1)
-        XCTAssertEqual(probe.stops, 1)
         XCTAssertFalse(sink.state.isStreaming)
         XCTAssertFalse(sink.state.isReady)
-        XCTAssertTrue(sink.state.detail.contains("test output failed"))
+        XCTAssertTrue(sink.state.detail.contains("test shared memory unavailable"))
+        sink.stop()
     }
 
     func testDefaultFactoryAndInstallerStatusUseActualDeviceLookup() throws {
@@ -250,12 +161,10 @@ final class VirtualMicContractTests: XCTestCase {
         process.waitUntilExit()
         XCTAssertEqual(process.terminationStatus, 0)
         let lines = response.split(separator: "\n")
-        guard lines.count == 2 else { return XCTFail(response) }
+        guard lines.count == 1 else { return XCTFail(response) }
         let hasHAL = devices.contains { $0.inputChannels >= 2 &&
             ($0.uid == "com.ndbus.mic.device" || $0.name == "NDBus Mic") }
-        let hasBlackHole = devices.contains { $0.outputChannels >= 2 &&
-            ($0.name == "BlackHole" || ($0.name == "BlackHole 2ch" && $0.inputChannels >= 2)) }
+        XCTAssertTrue(lines[0].hasPrefix("NDBus Mic | "), response)
         XCTAssertTrue(lines[0].hasSuffix("CoreAudio=\(hasHAL ? "yes" : "no")"), response)
-        XCTAssertTrue(lines[1].hasSuffix("CoreAudio=\(hasBlackHole ? "yes" : "no")"), response)
     }
 }

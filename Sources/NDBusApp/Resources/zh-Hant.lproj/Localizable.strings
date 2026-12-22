@@ -48,11 +48,9 @@
 /* 虛擬麥克風 */
 "vmic.ndbus_ready" = "NDBus Mic 已就緒";
 "vmic.ndbus_streaming" = "NDBus Mic 已就緒 · 接收中";
-"vmic.blackhole_ready" = "BlackHole 2ch 已就緒";
-"vmic.blackhole_streaming" = "BlackHole 2ch 已就緒 · 接收中";
 "vmic.missing" = "未安裝虛擬麥克風";
 "vmic.checking" = "正在檢查虛擬麥克風";
-"vmic.guide" = "遠端 Mac 未安裝虛擬麥克風。請重新執行 Install.command 或安裝 BlackHole 2ch。";
+"vmic.guide" = "遠端 Mac 未安裝 NDBus Mic。請在遠端 Mac 上開啟設定指南以安裝 NDBus Mic。";
 
 /* 音訊串流摘要 */
 "quality.paused" = "已暫停。開啟開關即可立即恢復。";
@@ -113,7 +111,6 @@
 "setup.vmic_install_desc" = "安裝內建虛擬麥克風驅動程式即可在此 Mac 上使用主 Mac 的麥克風，無須第三方軟體。";
 "setup.vmic_install_button" = "安裝 NDBus Mic";
 "setup.vmic_installing" = "安裝中...";
-"setup.vmic_blackhole_note" = "選用備援：若已安裝 BlackHole 2ch，系統也會自動偵測。";
 "setup.open_sound_settings" = "開啟聲音設定";
 "setup.done_button" = "完成";
 "setup.driver_installed" = "NDBus Mic 已安裝！若聲音設定中未顯示，請重新啟動 Mac。";

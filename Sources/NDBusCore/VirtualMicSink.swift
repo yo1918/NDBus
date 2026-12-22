@@ -2,7 +2,7 @@ import Foundation
 
 /// 원격 제어로 주고받는 가상 마이크 상태 스냅샷(원격 맥 → 메인 맥).
 public struct VirtualMicSinkState: Codable, Sendable, Hashable {
-    /// 백엔드 이름(예: "halDriver", "blackHole", "none"). `NDBusVirtualMic.VirtualMicBackendKind.rawValue`.
+    /// 백엔드 이름(예: "halDriver", "none"). `NDBusVirtualMic.VirtualMicBackendKind.rawValue`.
     public var backend: String
     /// 백엔드가 설치돼 샘플을 받을 준비가 됐는지.
     public var isReady: Bool
@@ -26,7 +26,7 @@ public struct VirtualMicSinkState: Codable, Sendable, Hashable {
 
 /// 원격 맥에서 받은 `localMicToRemote` 샘플을 가상 마이크로 넘기는 계약.
 ///
-/// 구현(HAL 드라이버 공유 메모리, BlackHole 등)은 `NDBusVirtualMic` 타깃이 맡습니다.
+/// 구현(내장 NDBusMic.driver HAL 드라이버 공유 메모리)은 `NDBusVirtualMic` 타깃이 맡습니다.
 ///
 /// 수명·동시성 규칙(엔진이 지킵니다):
 /// - `start(format:)` → `write(_:frames:)` 여러 번 → `stop()` 순서입니다. 형식이 바뀌면 `stop()` 뒤 새 형식으로 다시 `start`합니다.

@@ -19,7 +19,7 @@ enum NDBusAppInfo {
                 return trimmed
             }
         }
-        return "1.0.0"
+        return "1.0.1"
     }
 
     static func formattedVersion(_ version: String = shortVersion) -> String {
@@ -263,8 +263,6 @@ enum Wording {
         switch (badge, streaming) {
         case (.ndbusMic, false): l10n.string("vmic.ndbus_ready")
         case (.ndbusMic, true): l10n.string("vmic.ndbus_streaming")
-        case (.blackHole, false): l10n.string("vmic.blackhole_ready")
-        case (.blackHole, true): l10n.string("vmic.blackhole_streaming")
         case (.missing, _): l10n.string("vmic.missing")
         case (.unknown, _): l10n.string("vmic.checking")
         }
@@ -291,13 +289,12 @@ enum Wording {
 }
 
 enum VirtualMicBadge: Equatable {
-    case ndbusMic, blackHole, missing, unknown
+    case ndbusMic, missing, unknown
 
     static func make(backend: String, isReady: Bool) -> VirtualMicBadge {
         guard isReady else { return .missing }
         switch backend {
         case VirtualMicBackendKind.halDriver.rawValue: return .ndbusMic
-        case VirtualMicBackendKind.blackHole.rawValue: return .blackHole
         default: return .missing
         }
     }

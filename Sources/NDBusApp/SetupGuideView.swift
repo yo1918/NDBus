@@ -341,7 +341,7 @@ struct SetupGuideView: View {
                         .foregroundStyle(ObsidianPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            } else if s.virtualMic == .ndbusMic || s.virtualMic == .blackHole {
+            } else if s.virtualMic == .ndbusMic {
                 VStack(alignment: .leading, spacing: 9) {
                     HStack(spacing: 8) {
                         OpticalStatusDot(color: ObsidianPalette.mintPlatinum, size: 6.5, haloSize: 13, active: true)
@@ -359,23 +359,6 @@ struct SetupGuideView: View {
                         }
                         .buttonStyle(ObsidianButtonStyle(variant: .compact))
 
-                        if s.virtualMic == .blackHole && s.canInstallEmbeddedDriver {
-                            Button {
-                                model.installVirtualMicDriver()
-                            } label: {
-                                HStack(spacing: 5) {
-                                    if s.isInstallingDriver {
-                                        ProgressView().controlSize(.mini)
-                                        Text(l10n.string("setup.vmic_installing"))
-                                    } else {
-                                        Image(systemName: "mic.badge.plus")
-                                        Text(l10n.string("setup.vmic_install_button"))
-                                    }
-                                }
-                            }
-                            .buttonStyle(ObsidianButtonStyle(variant: .compactProminent))
-                            .disabled(s.isInstallingDriver)
-                        }
                         Spacer()
                     }
                     if let message = s.driverInstallMessage {
@@ -415,10 +398,6 @@ struct SetupGuideView: View {
                             .foregroundStyle(s.driverInstallFailed ? ObsidianPalette.roseClip : ObsidianPalette.mintPlatinum)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text(l10n.string("setup.vmic_blackhole_note"))
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(ObsidianPalette.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

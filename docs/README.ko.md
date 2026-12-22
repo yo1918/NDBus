@@ -80,7 +80,7 @@ swift test
 Drivers/NDBusMic/test-driver.sh
 
 # Universal 앱 + 드라이버 + zip/dmg 릴리스 패키지 생성
-Scripts/release.sh --version 1.0.0 --arch universal --output release
+Scripts/release.sh --version 1.0.1 --arch universal --output release
 ```
 
 Developer ID 서명과 Apple 공증 절차는 [RELEASING.md](../RELEASING.md), 보안 모델은 [SECURITY.md](../SECURITY.md)를 참고해 주세요.
