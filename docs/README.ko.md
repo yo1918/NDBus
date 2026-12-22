@@ -28,7 +28,7 @@
   - **옵시디언 벨벳 블랙 글래스 UI**: 새 `NDBus` 아이콘과 어우러지는 통일된 다크 글래스 질감과 크리스탈 파형 디테일을 적용했습니다.
 - **양방향 마이크 공유 (메인 맥 마이크 → 원격 맥 가상 마이크)**
   - 메인 맥의 마이크를 공유 모드로 캡처해 원격 맥의 가상 마이크로 전달합니다(메인 맥의 다른 앱에서도 같은 마이크를 함께 쓸 수 있습니다).
-  - 앱 내부에 기본 포함된 C11 CoreAudio HAL 가상 마이크 드라이버(`NDBusMic.driver`, Apple Silicon `arm64` + Intel `x86_64` Universal, 1순위·설치 가이드 원클릭 설치)를 사용하며, 드라이버가 없거나 로드가 제한될 때는 별도 설치된 **BlackHole 2ch**로 자동 전환됩니다.
+  - 앱 내부에 기본 포함된 C11 CoreAudio HAL 가상 마이크 드라이버(`NDBusMic.driver`, Apple Silicon `arm64` + Intel `x86_64` Universal, 설치 가이드 원클릭 설치)를 사용합니다.
   - CoreAudio AUHAL(`kAudioUnitSubType_HALOutput`)을 사용해 별도 DSP 가공 없이 순수 무가공 **32-bit Float Linear PCM** 원음을 그대로 전달합니다.
 - **설정 없는 썬더볼트 브릿지 자동 연결**
   - 두 맥을 썬더볼트 케이블로 직결하기만 하면 `bridge0`(`169.254.x.x` 링크-로컬 주소 및 브릿지 서브넷)를 자동 감지해 연결하며, 기본적으로 Wi-Fi·일반 LAN 피어는 차단합니다(고급 설정에서 상대 IP를 직접 지정한 경우에만 예외 허용). 절전 후 복귀해도 자동으로 다시 붙습니다.
@@ -64,7 +64,7 @@
    4. *(원격 맥만)* **NDBus Mic 설치** 버튼을 누릅니다. 가상 마이크 드라이버가 앱 안에 내장되어 있어 터미널이나 외부 프로그램이 필요 없습니다.
 4. 메인 맥 메뉴 막대에서 NDBus 스위치를 **ON**으로 켜면 바로 연결됩니다.
 
-> **선택 사항 및 `.zip` 패키지 안내:** `BlackHole 2ch`가 이미 설치되어 있다면 별도 설정 없이 자동으로 대신 인식합니다. `.dmg`는 깔끔한 2-아이콘 드래그 설치기(`NDBusMic.driver`는 앱 내부에 번들되어 설치 가이드에서 원클릭 설치 가능)로 구성되어 있으며, CLI 스크립트(`Install.command`, `Uninstall.command`, `install-driver.sh`)와 단독 `NDBusMic.driver` 번들이 필요하면 **`NDBus-*.zip`** 패키지를 내려받아 사용할 수 있습니다.
+> **`.zip` 패키지 안내:** `.dmg`는 깔끔한 2-아이콘 드래그 설치기(`NDBusMic.driver`는 앱 내부에 번들되어 설치 가이드에서 원클릭 설치 가능)로 구성되어 있으며, CLI 스크립트(`Install.command`, `Uninstall.command`, `install-driver.sh`)와 단독 `NDBusMic.driver` 번들이 필요하면 **`NDBus-*.zip`** 패키지를 내려받아 사용할 수 있습니다.
 
 제거할 때는 `.zip` 패키지에 포함된 **`Uninstall.command`**(또는 소스 저장소의 `Scripts/Uninstall.command`)를 실행하면 앱, 자동 실행, 드라이버, 설정을 한 번에 정리할 수 있습니다.
 
@@ -90,8 +90,6 @@ Developer ID 서명과 Apple 공증 절차는 [RELEASING.md](../RELEASING.md), �
 ## 라이선스
 
 NDBus는 [MIT 라이선스](../LICENSE)로 공개된 무료 오픈소스입니다(유료 기능·구독·원격 수집 없음).
-
-*고지: BlackHole은 Existential Audio Inc.의 상표입니다. NDBus는 BlackHole을 포함하거나 링크·재배포하지 않으며, 사용자가 직접 설치한 `BlackHole 2ch`([existential.audio/blackhole](https://existential.audio/blackhole/))가 있을 때만 호환 대안으로 감지합니다.*
 
 ---
 

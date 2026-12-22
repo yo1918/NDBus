@@ -1422,7 +1422,7 @@
               <span class="step-badge">3</span>
               <div>
                 <h4 data-i18n="install.s3_title">Live Permissions &amp; 1-Click NDBus Mic</h4>
-                <p data-i18n="install.s3_desc">Follow the built-in 4-step guide with real-time Local Network, Microphone, and System Audio status badges. Install the embedded <code>NDBus Mic</code> HAL driver in one click — or seamlessly fall back to non-affiliated <code>BlackHole 2ch</code>.</p>
+                <p data-i18n="install.s3_desc">Follow the built-in 4-step guide with real-time Local Network, Microphone, and System Audio status badges. Install the embedded <code>NDBus Mic</code> HAL driver in one click — no third-party loopback driver required.</p>
               </div>
             </div>
           </div>
@@ -1461,7 +1461,7 @@
           </div>
           <div class="spec-row">
             <span class="spec-key" data-i18n="spec.k_mic">Virtual Microphone</span>
-            <span class="spec-val" data-i18n="spec.v_mic">Embedded NDBus Mic CoreAudio HAL Driver (1-Click Install) + BlackHole 2ch Non-Affiliated Fallback</span>
+            <span class="spec-val" data-i18n="spec.v_mic">Embedded NDBus Mic CoreAudio HAL Driver (Universal arm64 + x86_64 · 1-Click In-App Install)</span>
           </div>
           <div class="spec-row">
             <span class="spec-key" data-i18n="spec.k_lang">Supported Languages (10)</span>
@@ -1590,7 +1590,6 @@
         <a href="#top" data-i18n="footer.top">Back to Top</a>
         <a href="#download" data-i18n="footer.checksums">Checksums</a>
         <a href="https://github.com/yo1918/NDBus" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://existential.audio/blackhole/" target="_blank" rel="noopener noreferrer" data-i18n="footer.blackhole">BlackHole (Non-Affiliated Fallback)</a>
       </div>
     </div>
   </footer>
@@ -1714,7 +1713,7 @@
           'install.s2_title': 'Auto-Detect Thunderbolt Bridge',
           'install.s2_desc': 'Connect a Thunderbolt 3, 4, or 5 cable between your two Macs. NDBus automatically discovers the bridge0 (169.254.x.x) link via Bonjour — zero manual IP configuration.',
           'install.s3_title': 'Live Permissions & 1-Click NDBus Mic',
-          'install.s3_desc': 'Follow the built-in 4-step guide with real-time Local Network, Microphone, and System Audio status badges. Install the embedded NDBus Mic HAL driver in one click — or seamlessly fall back to non-affiliated BlackHole 2ch.',
+          'install.s3_desc': 'Follow the built-in 4-step guide with real-time Local Network, Microphone, and System Audio status badges. Install the embedded NDBus Mic HAL driver in one click — no third-party loopback driver required.',
           'specs.kicker': 'Complete Suite & Specs',
           'specs.title': 'Unified obsidian design across every window.',
           'specs.desc': 'From the native AppKit menu bar panel and expanded Signal Path to the floating Mini HUD and 4-step Setup Guide.',
@@ -1725,7 +1724,7 @@
           'spec.k_integrity': 'Integrity Proof',
           'spec.v_integrity': 'Off-RT Sliding-Window IEEE CRC32 Verification · Drift Correction (ppm) & Loss/Underrun Counters',
           'spec.k_mic': 'Virtual Microphone',
-          'spec.v_mic': 'Embedded NDBus Mic CoreAudio HAL Driver (1-Click Install) + BlackHole 2ch Non-Affiliated Fallback',
+          'spec.v_mic': 'Embedded NDBus Mic CoreAudio HAL Driver (Universal arm64 + x86_64 · 1-Click In-App Install)',
           'spec.k_lang': 'Supported Languages (10)',
           'spec.v_lang': 'English, 한국어, 日本語, 简体中文, 繁體中文, Español, Deutsch, Français, Português (BR), Русский',
           'spec.k_sys': 'Platform & Privacy',
@@ -1755,7 +1754,6 @@
           'footer.copy': 'NDBus 1.0.0 · MIT License · Open Source',
           'footer.top': 'Back to Top',
           'footer.checksums': 'Checksums',
-          'footer.blackhole': 'BlackHole (Non-Affiliated Fallback)',
           'toast.copied': 'Copied ✓'
         },
         ko: {
@@ -1812,7 +1810,7 @@
           'install.s2_title': '썬더볼트 브릿지 자동 감지',
           'install.s2_desc': '썬더볼트 3·4·5 케이블만 연결하면 Bonjour가 bridge0(169.254.x.x) 링크를 자동으로 찾아 연결합니다. 수동 IP 입력이 필요 없습니다.',
           'install.s3_title': '실시간 권한 확인 & 원클릭 NDBus Mic',
-          'install.s3_desc': '4단계 설치 가이드에서 로컬 네트워크·마이크·시스템 오디오 녹음 권한 상태를 실시간 확인하고 내장 NDBus Mic 드라이버를 클릭 한 번으로 설치합니다(비제휴 BlackHole 2ch 폴백도 지원).',
+          'install.s3_desc': '4단계 설치 가이드에서 로컬 네트워크·마이크·시스템 오디오 녹음 권한 상태를 실시간 확인하고 내장 NDBus Mic 드라이버를 클릭 한 번으로 설치합니다.',
           'specs.kicker': '전체 UI 및 기술 사양',
           'specs.title': '모든 창에 일관된 옵시디언 글래스 완성도.',
           'specs.desc': '네이티브 AppKit 메뉴 막대 패널, 4단계 신호 경로, 플로팅 미니 HUD, 4단계 설치 가이드까지 하나의 플래그십 패밀리로 설계했습니다.',
@@ -1823,7 +1821,7 @@
           'spec.k_integrity': '무결성 검증',
           'spec.v_integrity': '비실시간 슬라이딩 윈도우 IEEE CRC32 검증 · ASRC 드리프트(ppm) 및 손실/언더런 계측',
           'spec.k_mic': '가상 마이크',
-          'spec.v_mic': '내장 NDBus Mic CoreAudio HAL 드라이버(원클릭 설치) + BlackHole 2ch(비제휴) 폴백 지원',
+          'spec.v_mic': '내장 NDBus Mic CoreAudio HAL 드라이버 (Universal arm64 + x86_64 · 앱 내 원클릭 설치)',
           'spec.k_lang': '지원 언어 (10개)',
           'spec.v_lang': '한국어, English, 日本語, 简体中文, 繁體中文, Español, Deutsch, Français, Português (BR), Русский',
           'spec.k_sys': '플랫폼 및 개인정보',
@@ -1853,7 +1851,6 @@
           'footer.copy': 'NDBus 1.0.0 · MIT 라이선스 · 오픈소스',
           'footer.top': '맨 위로',
           'footer.checksums': '체크섬',
-          'footer.blackhole': 'BlackHole (비제휴 폴백 드라이버)',
           'toast.copied': '복사됨 ✓'
         }
       };

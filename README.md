@@ -24,7 +24,7 @@ Get **`NDBus-1.0.0-macOS-Universal.dmg`** (`arm64` + `x86_64`, **Apple Developer
 - **Limitations:**
   - Binds strictly to the direct Thunderbolt Bridge (`bridge0`) link and rejects Wi-Fi/LAN peers by default (only an explicitly configured manual Peer IP overrides interface trust checks; audio traffic is unencrypted for sub-millisecond latency — do not expose over untrusted networks, see [SECURITY.md](SECURITY.md)).
   - Requires macOS **Local Network**, **Microphone** (Main Mac), and **System Audio Recording** (Remote Mac) permissions.
-  - Embedded **`NDBusMic.driver`** (1st priority, one-click install from Setup Guide on the Remote Mac) or non-affiliated **`BlackHole 2ch`** automatic fallback is required on the Remote Mac only for microphone sharing.
+  - Embedded **`NDBusMic.driver`** (one-click install from the Setup Guide on the Remote Mac) is required on the Remote Mac only for microphone sharing.
   - No built-in auto-updater in v1.0.
 
 ## Build from Source
@@ -42,7 +42,7 @@ For signing and notarization instructions, see [RELEASING.md](RELEASING.md).
 
 Released under the [MIT License](LICENSE).
 
-*Disclaimer: NDBus is an independent open-source macOS utility and is not affiliated with Apple Inc. BlackHole is a trademark of Existential Audio Inc.; NDBus does not bundle, link, or redistribute BlackHole and only detects user-installed `BlackHole 2ch` ([existential.audio/blackhole](https://existential.audio/blackhole/)).*
+*Disclaimer: NDBus is an independent open-source macOS utility and is not affiliated with Apple Inc.*
 
 ## Support
 
