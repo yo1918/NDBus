@@ -62,9 +62,11 @@
 
 ---
 
-<!-- POLAR_DONATION_SLOT: Polar チェックアウト URL の確定後にコメントを解除してください
-NDBus は無料のオープンソースアプリであり、寄付は完全に任意です。[開発を応援する](https://YOUR_CONFIRMED_POLAR_URL)
--->
+## 開発を応援する
+
+NDBus は無料のオープンソースアプリであり、寄付は任意です。お役に立てたら [Ko-fi](https://ko-fi.com/dongdongdev) から開発を応援していただけます。
+
+---
 
 ## 開発者の他のプロジェクト
 

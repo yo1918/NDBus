@@ -42,9 +42,9 @@ Released under the [MIT License](LICENSE).
 
 *Disclaimer: NDBus is an independent open-source macOS utility and is not affiliated with Apple Inc. BlackHole is a trademark of Existential Audio Inc.; NDBus does not bundle, link, or redistribute BlackHole and only detects user-installed `BlackHole 2ch` ([existential.audio/blackhole](https://existential.audio/blackhole/)).*
 
-<!-- POLAR_DONATION_SLOT: Uncomment after confirming your Polar checkout URL
-NDBus is free and open source — donations are completely optional. [Support Development](https://YOUR_CONFIRMED_POLAR_URL)
--->
+## Support
+
+NDBus is free and open source — donations are completely optional. If you find it useful, you can support development on [Ko-fi](https://ko-fi.com/dongdongdev).
 
 ## More from the Developer
 

@@ -95,9 +95,11 @@ NDBus는 [MIT 라이선스](../LICENSE)로 공개된 무료 오픈소스입니�
 
 ---
 
-<!-- POLAR_DONATION_SLOT: Polar 결제 URL 확정 후 아래 줄의 주석을 해제하세요
-NDBus는 무료 오픈소스 앱이며, 기부는 선택입니다. [개발 응원하기](https://YOUR_CONFIRMED_POLAR_URL)
--->
+## 개발 응원하기
+
+NDBus는 무료 오픈소스 앱이며, 기부는 선택입니다. 도움이 되셨다면 [Ko-fi](https://ko-fi.com/dongdongdev)로 개발을 응원해 주세요.
+
+---
 
 ## 개발자의 다른 프로젝트
 

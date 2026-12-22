@@ -425,12 +425,12 @@ final class AppSmokeTests: XCTestCase {
     }
 
     @MainActor
-    func testAboutMetadataCallbackAndOffscreenLayout() {
+    func testAboutMetadataCallbackAndOffscreenLayout() throws {
         _ = NSApplication.shared
 
         XCTAssertEqual(NDBusAppInfo.githubURL.absoluteString, "https://github.com/yo1918/NDBus")
         XCTAssertEqual(NDBusAppInfo.githubDisplayPath, "github.com/yo1918/NDBus")
-        XCTAssertNil(NDBusAppInfo.donationURL, "Donation URL must stay nil until a confirmed checkout URL is configured")
+        XCTAssertEqual(NDBusAppInfo.donationURL?.absoluteString, "https://ko-fi.com/dongdongdev")
         XCTAssertFalse(NDBusAppInfo.shortVersion.isEmpty)
         XCTAssertEqual(NDBusAppInfo.formattedVersion(), "v\(NDBusAppInfo.shortVersion)")
         XCTAssertEqual(NDBusAppInfo.formattedVersion("1.2.3"), "v1.2.3")
@@ -441,28 +441,27 @@ final class AppSmokeTests: XCTestCase {
         model.openAbout()
         XCTAssertEqual(openedCount, 1)
 
-        let sampleDonationURL = URL(string: "https://example.com/support")!
+        let expectedDonationURL = try XCTUnwrap(NDBusAppInfo.donationURL)
         var openedDonationURL: URL?
 
         for lang in ["en", "ko"] {
             let l10n = L10n(languageOverride: lang)
 
-            let defaultHost = NSHostingView(rootView: AboutView(l10n: l10n, donationURL: nil))
-            let defaultSize = defaultHost.fittingSize
-            XCTAssertEqual(defaultSize.width, 310, accuracy: 1.0, "AboutView nil-donation width for \(lang)")
-            XCTAssertEqual(defaultSize.height, 248, accuracy: 1.0, "AboutView nil-donation height for \(lang)")
-
-            let supportView = AboutView(
+            let defaultSupportView = AboutView(
                 l10n: l10n,
-                donationURL: sampleDonationURL,
                 onOpenDonation: { openedDonationURL = $0 }
             )
-            let supportHost = NSHostingView(rootView: supportView)
-            let supportSize = supportHost.fittingSize
-            XCTAssertEqual(supportSize.width, 310, accuracy: 1.0, "AboutView with-donation width for \(lang)")
-            XCTAssertEqual(supportSize.height, 304, accuracy: 1.0, "AboutView with-donation height for \(lang)")
-            supportView.onOpenDonation(sampleDonationURL)
-            XCTAssertEqual(openedDonationURL, sampleDonationURL)
+            let defaultSupportHost = NSHostingView(rootView: defaultSupportView)
+            let defaultSupportSize = defaultSupportHost.fittingSize
+            XCTAssertEqual(defaultSupportSize.width, 310, accuracy: 1.0, "AboutView active-donation width for \(lang)")
+            XCTAssertEqual(defaultSupportSize.height, 304, accuracy: 1.0, "AboutView active-donation height for \(lang)")
+            defaultSupportView.onOpenDonation(expectedDonationURL)
+            XCTAssertEqual(openedDonationURL?.absoluteString, "https://ko-fi.com/dongdongdev")
+
+            let nilHost = NSHostingView(rootView: AboutView(l10n: l10n, donationURL: nil))
+            let nilSize = nilHost.fittingSize
+            XCTAssertEqual(nilSize.width, 310, accuracy: 1.0, "AboutView nil-donation width for \(lang)")
+            XCTAssertEqual(nilSize.height, 248, accuracy: 1.0, "AboutView nil-donation height for \(lang)")
         }
     }
 }

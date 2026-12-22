@@ -62,9 +62,11 @@
 
 ---
 
-<!-- POLAR_DONATION_SLOT: 确认 Polar 链接后取消下方注释即可显示
-NDBus 是免费开源软件，捐赠完全自愿。[支持开发](https://YOUR_CONFIRMED_POLAR_URL)
--->
+## 支持开发
+
+NDBus 是免费开源软件，捐赠完全自愿。如果它对你有帮助，欢迎在 [Ko-fi](https://ko-fi.com/dongdongdev) 支持开发。
+
+---
 
 ## 开发者的其他作品
 
