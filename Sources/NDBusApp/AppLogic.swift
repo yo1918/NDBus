@@ -9,6 +9,8 @@ enum NDBusAppInfo {
     static let launchAgentFileName = "\(bundleIdentifier).plist"
     static let githubURL = URL(string: "https://github.com/yo1918/NDBus")!
     static let githubDisplayPath = "github.com/yo1918/NDBus"
+    /// Single-line slot for the confirmed Polar checkout URL; `nil` keeps the support link hidden so no placeholder ships.
+    static let donationURL: URL? = nil
 
     static var shortVersion: String {
         if let raw = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {

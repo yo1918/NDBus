@@ -49,6 +49,10 @@
       box-sizing: border-box;
     }
 
+    [hidden] {
+      display: none !important;
+    }
+
     html {
       scroll-behavior: smooth;
       background-color: var(--bg);
@@ -914,6 +918,21 @@
       border: 1px solid rgba(34, 255, 136, 0.22);
     }
 
+    .support-strip {
+      margin-top: 12px;
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      background: rgba(12, 15, 22, 0.62);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
     /* More from the Developer */
     .more-apps-card {
       padding: 26px 28px;
@@ -1196,7 +1215,7 @@
         <div class="hero-copy">
           <div class="pill hero-badge">
             <span class="oled-dot" aria-hidden="true"></span>
-            <span data-i18n="hero.badge">macOS 14+ · Universal · MIT Open Source</span>
+            <span data-i18n="hero.badge">macOS 14.2+ · Universal · MIT Open Source</span>
           </div>
 
           <h1 class="hero-title">
@@ -1430,11 +1449,11 @@
         <div class="spec-table reveal">
           <div class="spec-row">
             <span class="spec-key" data-i18n="spec.k_audio">Audio Format</span>
-            <span class="spec-val" data-i18n="spec.v_audio">32-bit Float Linear PCM · 44.1 / 48 / 88.2 / 96 / 176.4 / 192 kHz · Stereo · 100% Volume Bit-Transparent Bypass</span>
+            <span class="spec-val" data-i18n="spec.v_audio">32-bit Float Linear PCM · 44.1 / 48 / 88.2 / 96 / 192 kHz · Stereo · 100% Volume Bit-Transparent Bypass</span>
           </div>
           <div class="spec-row">
             <span class="spec-key" data-i18n="spec.k_link">Transport &amp; Latency</span>
-            <span class="spec-val" data-i18n="spec.v_link">Thunderbolt Bridge (bridge0) / Direct LAN · Uncompressed UDP · ~0.4 ms Link RTT · Auto Bonjour Discovery</span>
+            <span class="spec-val" data-i18n="spec.v_link">Thunderbolt Bridge (bridge0) Direct Cable · Uncompressed UDP · ~0.4 ms Link RTT · Auto Discovery</span>
           </div>
           <div class="spec-row">
             <span class="spec-key" data-i18n="spec.k_integrity">Integrity Proof</span>
@@ -1529,6 +1548,11 @@
           </div>
           <button type="button" class="btn btn-obsidian btn-sm" data-copy="shasum -a 256 NDBus-1.0.0-macOS-Universal.dmg" data-i18n="dl.copy_cmd">Copy Command</button>
         </div>
+
+        <div id="support-slot" class="support-strip reveal" hidden>
+          <span data-i18n="support.note">NDBus is free and open source — donations are completely optional.</span>
+          <a id="support-link" target="_blank" rel="noopener noreferrer" class="btn btn-obsidian btn-sm" data-i18n="support.cta">Support Development ↗</a>
+        </div>
       </div>
     </section>
 
@@ -1591,6 +1615,8 @@
     (function () {
       'use strict';
 
+      var POLAR_DONATION_URL = ''; // POLAR_DONATION_SLOT: paste confirmed Polar checkout URL (https://...) to show the subtle support link
+
       var SHARED_ASSETS = {
         appIcon: 'assets/app-icon.png',
         dmgInstaller: 'assets/dmg-installer.jpg'
@@ -1640,7 +1666,7 @@
           'nav.install': 'Install',
           'nav.specs': 'Specs',
           'nav.download': 'Download 1.0.0',
-          'hero.badge': 'macOS 14+ · Universal · MIT Open Source',
+          'hero.badge': 'macOS 14.2+ · Universal · MIT Open Source',
           'hero.title_1': 'Two Macs.',
           'hero.title_2': 'One Bit-Exact DAC.',
           'hero.subtitle': 'Stream uncompressed 32-bit Float PCM over a direct Thunderbolt cable at 0.4 ms link latency — verified end-to-end with live CRC32 checksums, obsidian dark-glass instrumentation, and a built-in virtual microphone.',
@@ -1692,9 +1718,9 @@
           'specs.title': 'Unified obsidian design across every window.',
           'specs.desc': 'From the native AppKit menu bar panel and expanded Signal Path to the floating Mini HUD and 4-step Setup Guide.',
           'spec.k_audio': 'Audio Format',
-          'spec.v_audio': '32-bit Float Linear PCM · 44.1 / 48 / 88.2 / 96 / 176.4 / 192 kHz · Stereo · 100% Volume Bit-Transparent Bypass',
+          'spec.v_audio': '32-bit Float Linear PCM · 44.1 / 48 / 88.2 / 96 / 192 kHz · Stereo · 100% Volume Bit-Transparent Bypass',
           'spec.k_link': 'Transport & Latency',
-          'spec.v_link': 'Thunderbolt Bridge (bridge0) / Direct LAN · Uncompressed UDP · ~0.4 ms Link RTT · Auto Bonjour Discovery',
+          'spec.v_link': 'Thunderbolt Bridge (bridge0) Direct Cable · Uncompressed UDP · ~0.4 ms Link RTT · Auto Discovery',
           'spec.k_integrity': 'Integrity Proof',
           'spec.v_integrity': 'Off-RT Sliding-Window IEEE CRC32 Verification · Drift Correction (ppm) & Loss/Underrun Counters',
           'spec.k_mic': 'Virtual Microphone',
@@ -1719,6 +1745,8 @@
           'dl.github_releases': 'GitHub Releases',
           'dl.verify_hint': 'Verify after download:',
           'dl.copy_cmd': 'Copy Command',
+          'support.note': 'NDBus is free and open source — donations are completely optional.',
+          'support.cta': 'Support Development ↗',
           'more.kicker': 'More from the developer',
           'more.title': 'More from the developer',
           'more.ndpane_title': 'NDPane',
@@ -1738,7 +1766,7 @@
           'nav.install': '설치',
           'nav.specs': '사양',
           'nav.download': '1.0.0 다운로드',
-          'hero.badge': 'macOS 14+ · Universal · MIT 오픈소스',
+          'hero.badge': 'macOS 14.2+ · Universal · MIT 오픈소스',
           'hero.title_1': '두 대의 Mac을',
           'hero.title_2': '하나의 Bit-Exact DAC로.',
           'hero.subtitle': '썬더볼트 케이블 직결로 비압축 32-bit Float PCM을 전송 0.4 ms 지연으로 공유합니다. 실시간 CRC32 무결성 검증, 옵시디언 글래스 미터링, 원클릭 내장 가상 마이크까지 모두 담았습니다.',
@@ -1790,9 +1818,9 @@
           'specs.title': '모든 창에 일관된 옵시디언 글래스 완성도.',
           'specs.desc': '네이티브 AppKit 메뉴 막대 패널, 4단계 신호 경로, 플로팅 미니 HUD, 4단계 설치 가이드까지 하나의 플래그십 패밀리로 설계했습니다.',
           'spec.k_audio': '오디오 포맷',
-          'spec.v_audio': '32-bit Float Linear PCM · 44.1 / 48 / 88.2 / 96 / 176.4 / 192 kHz · 스테레오 · 볼륨 100% 무손실 패스스루',
+          'spec.v_audio': '32-bit Float Linear PCM · 44.1 / 48 / 88.2 / 96 / 192 kHz · 스테레오 · 볼륨 100% 무손실 패스스루',
           'spec.k_link': '전송 및 지연',
-          'spec.v_link': '썬더볼트 브릿지(bridge0) / 유선 LAN · 비압축 UDP · 전송 약 0.4 ms · Bonjour 자동 탐색',
+          'spec.v_link': '썬더볼트 브릿지(bridge0) 케이블 직결 · 비압축 UDP · 전송 약 0.4 ms · 자동 탐색',
           'spec.k_integrity': '무결성 검증',
           'spec.v_integrity': '비실시간 슬라이딩 윈도우 IEEE CRC32 검증 · ASRC 드리프트(ppm) 및 손실/언더런 계측',
           'spec.k_mic': '가상 마이크',
@@ -1817,6 +1845,8 @@
           'dl.github_releases': 'GitHub Releases',
           'dl.verify_hint': '다운로드 후 검증 명령:',
           'dl.copy_cmd': '명령 복사',
+          'support.note': 'NDBus는 무료 오픈소스 앱이며, 기부는 선택입니다.',
+          'support.cta': '개발 응원하기 ↗',
           'more.kicker': 'More from the developer',
           'more.title': '개발자의 다른 앱',
           'more.ndpane_title': 'NDPane',
@@ -2106,7 +2136,21 @@
         else startWave();
       });
 
+      function initSupportSlot() {
+        var supportSlot = document.getElementById('support-slot');
+        var supportLink = document.getElementById('support-link');
+        if (!supportSlot || !supportLink) return;
+        if (/^https:\/\//.test(POLAR_DONATION_URL)) {
+          supportLink.href = POLAR_DONATION_URL;
+          supportSlot.hidden = false;
+        } else {
+          supportSlot.hidden = true;
+          supportLink.removeAttribute('href');
+        }
+      }
+
       applyLanguage(detectInitialLang(), false);
+      initSupportSlot();
       startWave();
     })();
   </script>

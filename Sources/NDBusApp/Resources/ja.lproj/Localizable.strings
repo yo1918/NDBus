@@ -177,3 +177,5 @@
 "about.window_title" = "NDBus について";
 "about.version_format" = "バージョン %@";
 "about.open_github" = "GitHub を開く";
+"about.support_button" = "開発を応援する";
+"about.support_note" = "NDBus は無料です。寄付は任意です。";

@@ -177,3 +177,5 @@
 "about.window_title" = "NDBus 정보";
 "about.version_format" = "버전 %@";
 "about.open_github" = "GitHub 열기";
+"about.support_button" = "개발 응원하기";
+"about.support_note" = "NDBus는 무료이며, 기부는 선택입니다.";

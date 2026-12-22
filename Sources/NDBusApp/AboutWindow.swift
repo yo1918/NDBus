@@ -1,13 +1,20 @@
 import AppKit
 import SwiftUI
 
-/// Minimal Obsidian Velvet Black Glass About view displaying current version and GitHub link only.
+/// Minimal Obsidian Velvet Black Glass About view displaying current version and GitHub link (plus optional support slot when configured).
 struct AboutView: View {
     let l10n: L10n
     var version: String = NDBusAppInfo.shortVersion
+    var donationURL: URL? = NDBusAppInfo.donationURL
     var onOpenGitHub: () -> Void = { NSWorkspace.shared.open(NDBusAppInfo.githubURL) }
+    var onOpenDonation: (URL) -> Void = { NSWorkspace.shared.open($0) }
+
+    static func contentSize(hasDonationURL: Bool) -> CGSize {
+        CGSize(width: 310, height: hasDonationURL ? 304 : 248)
+    }
 
     var body: some View {
+        let size = Self.contentSize(hasDonationURL: donationURL != nil)
         VStack(spacing: 14) {
             Spacer(minLength: 4)
 
@@ -73,11 +80,41 @@ struct AboutView: View {
             }
             .buttonStyle(ObsidianButtonStyle(variant: .standard, fullWidth: true))
             .background(ObsidianCardSurface(cornerRadius: 9))
+
+            if let donationURL {
+                VStack(spacing: 5) {
+                    Button {
+                        onOpenDonation(donationURL)
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "heart")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(ObsidianPalette.textSecondary)
+                            Text(l10n.string("about.support_button"))
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(ObsidianPalette.textPrimary.opacity(0.90))
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundStyle(ObsidianPalette.textMuted)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(ObsidianButtonStyle(variant: .compact, fullWidth: true))
+
+                    Text(l10n.string("about.support_note"))
+                        .font(.system(size: 10, weight: .regular))
+                        .foregroundStyle(ObsidianPalette.textMuted)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, 2)
+            }
         }
         .padding(.horizontal, 22)
         .padding(.top, 14)
         .padding(.bottom, 20)
-        .frame(width: 310, height: 248)
+        .frame(width: size.width, height: size.height)
         .background(
             ZStack(alignment: .top) {
                 LinearGradient(
@@ -102,9 +139,11 @@ final class AboutWindowController: NSObject, NSWindowDelegate {
     private var hostingController: NSHostingController<AboutView>?
 
     func show(l10n: L10n) {
+        let size = AboutView.contentSize(hasDonationURL: NDBusAppInfo.donationURL != nil)
         if let window {
             window.title = l10n.string("about.window_title")
             hostingController?.rootView = AboutView(l10n: l10n)
+            window.setContentSize(size)
             NSApp.activate(ignoringOtherApps: true)
             window.makeKeyAndOrderFront(nil)
             return
@@ -117,7 +156,7 @@ final class AboutWindowController: NSObject, NSWindowDelegate {
         window.titlebarAppearsTransparent = true
         window.appearance = NSAppearance(named: .darkAqua)
         window.backgroundColor = NSColor(red: 0.03, green: 0.035, blue: 0.048, alpha: 1)
-        window.setContentSize(NSSize(width: 310, height: 248))
+        window.setContentSize(size)
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.center()

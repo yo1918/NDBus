@@ -26,10 +26,10 @@
   - **悬浮暗色玻璃 DAC 迷你 HUD**：不抢占键盘焦点、不打断全屏应用的悬浮仪表盘，支持 `关闭` / `自动提示` / `固定显示` 三种模式。
   - **统一黑曜石丝绒暗色玻璃 UI**：与全新 `NDBus` 应用图标呼应的深色玻璃质感与水晶波形细节。
 - **双向麦克风共享（主 Mac 麦克风 → 远程 Mac 虚拟麦克风）**
-  - 将主 Mac 麦克风以共享模式传输至远程 Mac 的虚拟麦克风（内置 C11 HAL 驱动 `NDBus Mic`，或自动回退至 `BlackHole 2ch`）。
+  - 将主 Mac 麦克风以共享模式传输至远程 Mac 的虚拟麦克风（优先使用应用内置的 Universal `arm64` + `x86_64` C11 HAL 驱动 `NDBusMic.driver`，支持一键安装；未安装时自动回退至 `BlackHole 2ch`）。
   - 基于 CoreAudio AUHAL（`kAudioUnitSubType_HALOutput`）直接采集并传输无任何 DSP 染色的纯净无加工 **32-bit Float Linear PCM**。
 - **零配置自动发现与断线重连**
-  - 用雷雳线连接两台 Mac 即可自动识别 `bridge0`（支持 macOS 默认 `169.254.x.x` 链路本地地址及自定义子网），休眠唤醒后自动重连。
+  - 用雷雳 3 / 4 / 5 数据线直连两台 Mac 即可自动识别 `bridge0`（支持 macOS 默认 `169.254.x.x` 链路本地地址与网桥子网），默认拒绝 Wi-Fi 或普通局域网连接（仅在高级设置中手动指定“对端 IP”时放行），休眠唤醒后自动重连。
   - 若两台 Mac 角色冲突，界面会提示并提供一键切换按钮。
 - **内置 10 种语言**
   - 支持英语、韩语、日语、简体中文、繁体中文、西班牙语、德语、法语、葡萄牙语（巴西）与俄语，可在 **高级设置 → 语言** 中实时切换。
@@ -45,8 +45,8 @@
 
 ## 快速开始
 
-1. 使用 **雷雳 3 / 4 / 5 数据线**直连两台 macOS 14.2+ Mac（无需手动设置 IP）。
-2. 打开 **`NDBus-*.dmg`**（精简的 `NDBus.app → Applications` 双图标拖拽安装器），将 **`NDBus.app`** 拖入 **`Applications`** 文件夹。
+1. 使用 **雷雳 3 / 4 / 5 数据线**直连两台 **macOS 14.2+** Mac（Apple Silicon `arm64` 与 Intel `x86_64` Universal Binary；不支持仅充电 USB-C 线，无需手动设置 IP）。
+2. 从 [GitHub Releases](https://github.com/yo1918/NDBus/releases) 下载并打开 **`NDBus-*.dmg`**（精简的 `NDBus.app → Applications` 双图标拖拽安装器，*Developer ID 签名与公证版本即将发布*），将 **`NDBus.app`** 拖入 **`Applications`** 文件夹。
 3. 在两台 Mac 上启动 NDBus，内置的 **10 语言设置指南**会自动打开，无需终端即可完成角色选择、网桥检测、权限设置以及内置虚拟麦克风驱动的一键安装。
 4. 在主 Mac 菜单栏打开总开关即可（若系统已安装 `BlackHole 2ch`，也会自动识别作为备用方案）。
 
@@ -61,6 +61,10 @@
 *声明：BlackHole 是 Existential Audio Inc. 的商标。NDBus 不包含、不链接、也不再分发 BlackHole，仅在用户自行安装 `BlackHole 2ch`（[existential.audio/blackhole](https://existential.audio/blackhole/)）时自动检测作为兼容备选。*
 
 ---
+
+<!-- POLAR_DONATION_SLOT: 确认 Polar 链接后取消下方注释即可显示
+NDBus 是免费开源软件，捐赠完全自愿。[支持开发](https://YOUR_CONFIRMED_POLAR_URL)
+-->
 
 ## 开发者的其他作品
 

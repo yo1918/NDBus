@@ -28,10 +28,10 @@
   - **옵시디언 벨벳 블랙 글래스 UI**: 새 `NDBus` 아이콘과 어우러지는 통일된 다크 글래스 질감과 크리스탈 파형 디테일을 적용했습니다.
 - **양방향 마이크 공유 (메인 맥 마이크 → 원격 맥 가상 마이크)**
   - 메인 맥의 마이크를 공유 모드로 캡처해 원격 맥의 가상 마이크로 전달합니다(메인 맥의 다른 앱에서도 같은 마이크를 함께 쓸 수 있습니다).
-  - C11 CoreAudio HAL 가상 마이크 드라이버(`NDBusMic.driver`, Apple Silicon + Intel 겸용)가 포함되어 있으며, 드라이버를 쓰지 않거나 macOS가 로드를 막을 때는 **BlackHole 2ch**로 자동 전환됩니다.
+  - 앱 내부에 기본 포함된 C11 CoreAudio HAL 가상 마이크 드라이버(`NDBusMic.driver`, Apple Silicon `arm64` + Intel `x86_64` Universal, 1순위·설치 가이드 원클릭 설치)를 사용하며, 드라이버가 없거나 로드가 제한될 때는 별도 설치된 **BlackHole 2ch**로 자동 전환됩니다.
   - CoreAudio AUHAL(`kAudioUnitSubType_HALOutput`)을 사용해 별도 DSP 가공 없이 순수 무가공 **32-bit Float Linear PCM** 원음을 그대로 전달합니다.
 - **설정 없는 썬더볼트 브릿지 자동 연결**
-  - 두 맥을 썬더볼트 케이블로 연결하기만 하면 macOS가 기본으로 배정하는 `169.254.x.x` 링크-로컬 주소나 수동 브릿지 IP를 자동 감지해 연결합니다. 절전 후 복귀해도 자동으로 다시 붙습니다.
+  - 두 맥을 썬더볼트 케이블로 직결하기만 하면 `bridge0`(`169.254.x.x` 링크-로컬 주소 및 브릿지 서브넷)를 자동 감지해 연결하며, 기본적으로 Wi-Fi·일반 LAN 피어는 차단합니다(고급 설정에서 상대 IP를 직접 지정한 경우에만 예외 허용). 절전 후 복귀해도 자동으로 다시 붙습니다.
   - 두 맥이 같은 역할(예: 맥북 두 대 모두 `메인 맥`)로 시작하면 충돌을 감지해 원클릭 역할 전환 버튼을 보여 줍니다.
 - **메뉴 막대 앱과 10개 언어 지원**
   - 상단 메뉴 막대에서 원클릭 ON/OFF와 로그인 시 자동 실행(`KeepAlive=false`, 직접 종료하면 다시 켜지지 않음)을 지원합니다.
@@ -48,15 +48,15 @@
 
 ## 요구 사항
 
-- **macOS 14.2 이상**이 설치된 맥 2대 (Apple Silicon 및 Intel 지원)
-- 두 맥을 직접 연결할 **썬더볼트 3 / 4 / 5 케이블**
+- **macOS 14.2 이상**이 설치된 맥 2대 (CoreAudio Process Tap 요구 사항, Apple Silicon `arm64` 및 Intel `x86_64` Universal Binary)
+- 두 맥을 직접 연결할 **썬더볼트 3 / 4 / 5 케이블** (충전 전용 USB-C 케이블은 지원하지 않습니다)
 
 ---
 
 ## 빠른 설치
 
 1. 두 맥을 **썬더볼트 3 / 4 / 5 케이블**로 연결합니다. IP를 따로 설정할 필요는 없습니다.
-2. GitHub Releases에서 **`NDBus-*.dmg`**(`NDBus.app → Applications` 2-아이콘 드래그 설치기)를 열고 **`NDBus.app`**을 **`Applications`** 폴더로 끌어다 놓습니다.
+2. [GitHub Releases](https://github.com/yo1918/NDBus/releases)에서 **`NDBus-*.dmg`**(`NDBus.app → Applications` 2-아이콘 드래그 설치기, *Developer ID 서명·공증 배포 예정*)를 열고 **`NDBus.app`**을 **`Applications`** 폴더로 끌어다 놓습니다.
 3. 양쪽 맥에서 NDBus를 열면 **10개 언어 설치 가이드**가 자동으로 열립니다.
    1. **메인 맥**(소리를 들을 맥) 또는 **원격 맥**(소리를 보낼 맥) 역할을 선택합니다.
    2. 썬더볼트 브릿지 연결 상태를 실시간으로 확인합니다.
@@ -94,6 +94,10 @@ NDBus는 [MIT 라이선스](../LICENSE)로 공개된 무료 오픈소스입니�
 *고지: BlackHole은 Existential Audio Inc.의 상표입니다. NDBus는 BlackHole을 포함하거나 링크·재배포하지 않으며, 사용자가 직접 설치한 `BlackHole 2ch`([existential.audio/blackhole](https://existential.audio/blackhole/))가 있을 때만 호환 대안으로 감지합니다.*
 
 ---
+
+<!-- POLAR_DONATION_SLOT: Polar 결제 URL 확정 후 아래 줄의 주석을 해제하세요
+NDBus는 무료 오픈소스 앱이며, 기부는 선택입니다. [개발 응원하기](https://YOUR_CONFIRMED_POLAR_URL)
+-->
 
 ## 개발자의 다른 프로젝트
 

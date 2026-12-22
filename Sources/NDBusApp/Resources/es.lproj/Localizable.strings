@@ -177,3 +177,5 @@
 "about.window_title" = "Acerca de NDBus";
 "about.version_format" = "Versión %@";
 "about.open_github" = "Abrir en GitHub";
+"about.support_button" = "Apoyar el desarrollo";
+"about.support_note" = "NDBus es gratis; las donaciones son opcionales.";
