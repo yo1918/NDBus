@@ -33,9 +33,13 @@ let package = Package(
             path: "Sources/NDBusApp",
             resources: [.process("Resources")]
         ),
+        .target(
+            name: "CNDBusAllocProbe",
+            path: "Tests/CNDBusAllocProbe"
+        ),
         .testTarget(
             name: "NDBusCoreTests",
-            dependencies: ["NDBusCore"],
+            dependencies: ["NDBusCore", "CNDBusAllocProbe"],
             path: "Tests/NDBusCoreTests"
         ),
         .testTarget(

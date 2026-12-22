@@ -1,3 +1,4 @@
+import CNDBusAllocProbe
 import CoreAudio
 import XCTest
 @testable import NDBusCore
@@ -189,30 +190,64 @@ final class RealtimeSafetyTests: XCTestCase {
         }
         XCTAssertEqual(allocations, 0, "캡처 IOProc 경로 할당 수")
     }
+
+    func testMallocProbeIsThreadSafeUnderConcurrentBackgroundAllocations() {
+        let slots = AtomicSlotBlock(count: 2)
+        let keepRunning = slots.u32(0)
+        let bgAllocBatches = slots.u64(1)
+        keepRunning.store(1)
+
+        let group = DispatchGroup()
+        let workerCount = 4
+        var w = 0
+        while w < workerCount {
+            let seed = UInt8(truncatingIfNeeded: w &+ 1)
+            group.enter()
+            DispatchQueue.global(qos: .userInitiated).async {
+                defer { group.leave() }
+                while keepRunning.load() != 0 {
+                    var bytes = [UInt8](repeating: seed, count: 256)
+                    bytes.append(seed)
+                    if bytes.count > 0 {
+                        bgAllocBatches.add(1)
+                    }
+                }
+            }
+            w += 1
+        }
+        defer {
+            keepRunning.store(0)
+            group.wait()
+        }
+
+        // Wait briefly so background threads are actively hammering malloc() before probing starts.
+        while bgAllocBatches.load() < 100 {
+            usleep(100)
+        }
+        let batchesBefore = bgAllocBatches.load()
+
+        var acc: UInt64 = 0
+        let allocations = AllocationProbe.countAllocations {
+            var i: UInt64 = 0
+            while i < 500_000 {
+                acc &+= (i ^ (i >> 3))
+                i &+= 1
+            }
+        }
+
+        let batchesAfter = bgAllocBatches.load()
+        XCTAssertEqual(allocations, 0, "백그라운드 스레드 동시 할당 중에도 프로브 스레드 할당은 0이고 크래시 없어야 함")
+        XCTAssertGreaterThan(batchesAfter, batchesBefore, "프로브 구간 동안 백그라운드 할당이 실제로 동시에 실행됨")
+        XCTAssertNotEqual(acc, 0)
+    }
 }
 
-// MARK: malloc_logger 훅
-
-private typealias MallocLogger = @convention(c) (UInt32, UInt, UInt, UInt, UInt, UInt32) -> Void
-nonisolated(unsafe) private var probeThread: pthread_t?
-nonisolated(unsafe) private var probeCount = 0
-
-private let probeLogger: MallocLogger = { type, _, _, _, _, _ in
-    // MALLOC_LOG_TYPE_ALLOCATE = 2. 이 테스트 스레드의 할당만 셉니다.
-    guard type & 2 != 0, let thread = probeThread, pthread_equal(pthread_self(), thread) != 0 else { return }
-    probeCount += 1
-}
+// MARK: malloc_logger 훅 (C11 원자 구현, Swift 런타임 접근 없음)
 
 enum AllocationProbe {
     static func countAllocations(_ body: () -> Void) -> Int {
-        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "malloc_logger") else { return -1 }
-        let slot = symbol.assumingMemoryBound(to: Optional<MallocLogger>.self)
-        probeCount = 0
-        probeThread = pthread_self()
-        slot.pointee = probeLogger
+        guard ndb_alloc_probe_start() != 0 else { return -1 }
         body()
-        slot.pointee = nil
-        probeThread = nil
-        return probeCount
+        return Int(ndb_alloc_probe_stop())
     }
 }
