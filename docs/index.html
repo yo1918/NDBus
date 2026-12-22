@@ -1498,7 +1498,7 @@
             <div class="dl-top">
               <div>
                 <h3 class="dl-name">NDBus-1.0.0-macOS-Universal.dmg</h3>
-                <div class="dl-meta" data-i18n="dl.dmg_meta">Universal macOS Drag-to-Applications Installer (Notarized DMG Pending)</div>
+                <div class="dl-meta" data-i18n="dl.dmg_meta">7.0 MB · Signed &amp; Notarized · macOS Drag-to-Applications Installer</div>
               </div>
               <span class="pill" style="padding:4px 10px; font-size:11.5px;">
                 <span class="oled-dot" aria-hidden="true"></span>
@@ -1508,13 +1508,12 @@
 
             <div class="sha-box">
               <span class="sha-label">SHA-256</span>
-              <code data-i18n="dl.sha_pending">Pending signed &amp; notarized v1.0.0 release</code>
+              <code>94e62c6335e3570461a236668fd2f2d0761c89b5c6c73a52d48db35d20b90872</code>
             </div>
 
             <div class="dl-actions">
-              <!-- RELEASE_URL_PENDING: update to GitHub Releases asset URL + final SHA-256 once signed & notarized DMG is published -->
-              <a href="#download" class="btn btn-primary" data-release-placeholder="NDBus-1.0.0-macOS-Universal.dmg" data-i18n="dl.btn_dmg">DMG Pending Release</a>
-              <a href="https://github.com/yo1918/NDBus/releases" target="_blank" rel="noopener noreferrer" class="btn btn-obsidian" data-i18n="dl.github_releases">GitHub Releases</a>
+              <a href="https://github.com/yo1918/NDBus/releases/download/v1.0.0/NDBus-1.0.0-macOS-Universal.dmg" class="btn btn-primary" data-i18n="dl.btn_dmg">Download DMG (7.0 MB)</a>
+              <button type="button" class="btn btn-obsidian" data-copy="94e62c6335e3570461a236668fd2f2d0761c89b5c6c73a52d48db35d20b90872" data-i18n="dl.copy_sha">Copy SHA256</button>
             </div>
           </article>
 
@@ -1523,20 +1522,19 @@
             <div class="dl-top">
               <div>
                 <h3 class="dl-name">NDBus-1.0.0-macOS-Universal.zip</h3>
-                <div class="dl-meta" data-i18n="dl.zip_meta">Portable Universal App Archive (Notarized Release Pending)</div>
+                <div class="dl-meta" data-i18n="dl.zip_meta">4.5 MB · Signed &amp; Notarized · Portable Universal App + CLI Archive</div>
               </div>
               <span class="pill pill-mono" style="padding:4px 10px; font-size:11.5px; color:var(--ice);">ZIP</span>
             </div>
 
             <div class="sha-box">
               <span class="sha-label">SHA-256</span>
-              <code data-i18n="dl.sha_pending">Pending signed &amp; notarized v1.0.0 release</code>
+              <code>d5d83026a77355807dfdc0a1cb705de7adde31cbd7bedb2d80f04974b3c93d66</code>
             </div>
 
             <div class="dl-actions">
-              <!-- RELEASE_URL_PENDING: update to GitHub Releases asset URL + final SHA-256 once signed & notarized DMG is published -->
-              <a href="#download" class="btn btn-obsidian" data-release-placeholder="NDBus-1.0.0-macOS-Universal.zip" data-i18n="dl.btn_zip">ZIP Pending Release</a>
-              <a href="https://github.com/yo1918/NDBus/releases" target="_blank" rel="noopener noreferrer" class="btn btn-obsidian" data-i18n="dl.github_releases">GitHub Releases</a>
+              <a href="https://github.com/yo1918/NDBus/releases/download/v1.0.0/NDBus-1.0.0-macOS-Universal.zip" class="btn btn-obsidian" data-i18n="dl.btn_zip">Download ZIP (4.5 MB)</a>
+              <button type="button" class="btn btn-obsidian" data-copy="d5d83026a77355807dfdc0a1cb705de7adde31cbd7bedb2d80f04974b3c93d66" data-i18n="dl.copy_sha">Copy SHA256</button>
             </div>
           </article>
         </div>
@@ -1546,7 +1544,10 @@
             <span data-i18n="dl.verify_hint">Verify after download:</span>
             <code>shasum -a 256 NDBus-1.0.0-macOS-Universal.dmg</code>
           </div>
-          <button type="button" class="btn btn-obsidian btn-sm" data-copy="shasum -a 256 NDBus-1.0.0-macOS-Universal.dmg" data-i18n="dl.copy_cmd">Copy Command</button>
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+            <a href="https://github.com/yo1918/NDBus/releases/download/v1.0.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer" class="btn btn-obsidian btn-sm">SHA256SUMS.txt</a>
+            <button type="button" class="btn btn-obsidian btn-sm" data-copy="shasum -a 256 NDBus-1.0.0-macOS-Universal.dmg" data-i18n="dl.copy_cmd">Copy Command</button>
+          </div>
         </div>
 
         <div id="support-slot" class="support-strip reveal" hidden>
@@ -1736,13 +1737,12 @@
           'dl.kicker': 'Release 1.0.0 · Universal Binary',
           'dl.title': 'Download & verify checksums.',
           'dl.desc': 'Choose the drag-and-drop DMG installer or portable ZIP archive. Verify integrity locally with macOS shasum.',
-          'dl.dmg_meta': 'Universal macOS Drag-to-Applications Installer (Notarized DMG Pending)',
-          'dl.zip_meta': 'Portable Universal App Archive (Notarized Release Pending)',
+          'dl.dmg_meta': '7.0 MB · Signed & Notarized · macOS Drag-to-Applications Installer',
+          'dl.zip_meta': '4.5 MB · Signed & Notarized · Portable Universal App + CLI Archive',
           'dl.recommended': 'Recommended',
-          'dl.sha_pending': 'Pending signed & notarized v1.0.0 release',
-          'dl.btn_dmg': 'DMG Pending Release',
-          'dl.btn_zip': 'ZIP Pending Release',
-          'dl.github_releases': 'GitHub Releases',
+          'dl.btn_dmg': 'Download DMG (7.0 MB)',
+          'dl.btn_zip': 'Download ZIP (4.5 MB)',
+          'dl.copy_sha': 'Copy SHA256',
           'dl.verify_hint': 'Verify after download:',
           'dl.copy_cmd': 'Copy Command',
           'support.note': 'NDBus is free and open source — donations are completely optional.',
@@ -1756,8 +1756,7 @@
           'footer.top': 'Back to Top',
           'footer.checksums': 'Checksums',
           'footer.blackhole': 'BlackHole (Non-Affiliated Fallback)',
-          'toast.copied': 'Copied ✓',
-          'toast.release_pending': 'Signed & notarized v1.0.0 release pending on GitHub Releases: '
+          'toast.copied': 'Copied ✓'
         },
         ko: {
           'meta.title': 'NDBus — macOS 썬더볼트 32-bit Float 무손실 오디오 버스',
@@ -1836,13 +1835,12 @@
           'dl.kicker': 'Release 1.0.0 · Universal Binary',
           'dl.title': '다운로드 및 SHA-256 무결성 검증.',
           'dl.desc': '드래그 설치용 DMG 또는 포터블 ZIP 중 선택해 다운로드하고 macOS shasum으로 무결성을 확인하세요.',
-          'dl.dmg_meta': '유니버설 macOS 드래그 설치 이미지 (공증 DMG 준비 중)',
-          'dl.zip_meta': '포터블 유니버설 앱 압축 파일 (공증 릴리스 준비 중)',
+          'dl.dmg_meta': '7.0 MB · Apple 공증 완료 · macOS 드래그 설치 이미지',
+          'dl.zip_meta': '4.5 MB · Apple 공증 완료 · 포터블 앱 + CLI 스크립트 압축 파일',
           'dl.recommended': '권장',
-          'dl.sha_pending': '서명·공증된 v1.0.0 릴리스 후 확정 예정',
-          'dl.btn_dmg': 'DMG 출시 준비 중',
-          'dl.btn_zip': 'ZIP 출시 준비 중',
-          'dl.github_releases': 'GitHub Releases',
+          'dl.btn_dmg': 'DMG 다운로드 (7.0 MB)',
+          'dl.btn_zip': 'ZIP 다운로드 (4.5 MB)',
+          'dl.copy_sha': 'SHA256 복사',
           'dl.verify_hint': '다운로드 후 검증 명령:',
           'dl.copy_cmd': '명령 복사',
           'support.note': 'NDBus는 무료 오픈소스 앱이며, 기부는 선택입니다.',
@@ -1856,8 +1854,7 @@
           'footer.top': '맨 위로',
           'footer.checksums': '체크섬',
           'footer.blackhole': 'BlackHole (비제휴 폴백 드라이버)',
-          'toast.copied': '복사됨 ✓',
-          'toast.release_pending': '서명·공증된 v1.0.0 릴리스 배포 후 GitHub Releases에서 제공됩니다: '
+          'toast.copied': '복사됨 ✓'
         }
       };
 
@@ -1959,14 +1956,6 @@
           }).catch(function () {
             showToast(I18N[currentLang]['toast.copied']);
           });
-          return;
-        }
-
-        var placeholderLink = ev.target.closest('[data-release-placeholder]');
-        if (placeholderLink && placeholderLink.getAttribute('href') === '#download') {
-          ev.preventDefault();
-          var file = placeholderLink.getAttribute('data-release-placeholder');
-          showToast(I18N[currentLang]['toast.release_pending'] + file);
           return;
         }
 
