@@ -173,3 +173,7 @@
 "setup.perm_allow_button" = "Разрешить";
 "setup.perm_open_settings" = "Настройки";
 "setup.perm_tap_verify_note" = "macOS подтверждает доступ к записи системного звука после начала потока или в Системных настройках.";
+"about.button" = "О NDBus";
+"about.window_title" = "О NDBus";
+"about.version_format" = "Версия %@";
+"about.open_github" = "Открыть на GitHub";

@@ -173,3 +173,7 @@
 "setup.perm_allow_button" = "请求权限";
 "setup.perm_open_settings" = "打开设置";
 "setup.perm_tap_verify_note" = "在音频开始传输或前往系统设置确认之前，macOS 不会预先公开系统音频录制的授权状态。";
+"about.button" = "关于 NDBus";
+"about.window_title" = "关于 NDBus";
+"about.version_format" = "版本 %@";
+"about.open_github" = "在 GitHub 上打开";

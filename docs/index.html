@@ -914,6 +914,41 @@
       border: 1px solid rgba(34, 255, 136, 0.22);
     }
 
+    /* More from the Developer */
+    .more-apps-card {
+      padding: 26px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .more-apps-info {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 620px;
+    }
+
+    .more-apps-title {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .more-apps-desc {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.58;
+    }
+
     /* Footer */
     .footer {
       border-top: 1px solid var(--border-soft);
@@ -1423,7 +1458,7 @@
           </div>
           <div class="spec-row">
             <span class="spec-key" data-i18n="spec.k_license">License &amp; Philosophy</span>
-            <span class="spec-val" data-i18n="spec.v_license">MIT Open Source · Free Forever · Voluntary Donation Support Only · No Ads, No Subscriptions, No Lock-in</span>
+            <span class="spec-val" data-i18n="spec.v_license">MIT Open Source · Free Forever · No Ads, No Subscriptions, No Lock-in</span>
           </div>
         </div>
       </div>
@@ -1443,8 +1478,8 @@
           <article class="glass-card dl-card reveal">
             <div class="dl-top">
               <div>
-                <h3 class="dl-name">NDBus-1.0.0-universal.dmg</h3>
-                <div class="dl-meta" data-i18n="dl.dmg_meta">6.7 MB · macOS Drag-to-Applications Installer (Recommended)</div>
+                <h3 class="dl-name">NDBus-1.0.0-macOS-Universal.dmg</h3>
+                <div class="dl-meta" data-i18n="dl.dmg_meta">Universal macOS Drag-to-Applications Installer (Notarized DMG Pending)</div>
               </div>
               <span class="pill" style="padding:4px 10px; font-size:11.5px;">
                 <span class="oled-dot" aria-hidden="true"></span>
@@ -1454,13 +1489,13 @@
 
             <div class="sha-box">
               <span class="sha-label">SHA-256</span>
-              <code>32dc71eda8d88e8c28ecb2978107a53e3c9d01fe67c4cd050301ebebb07d1196</code>
+              <code data-i18n="dl.sha_pending">Pending signed &amp; notarized v1.0.0 release</code>
             </div>
 
             <div class="dl-actions">
-              <!-- RELEASE_URL_PLACEHOLDER: replace href with published GitHub Releases asset URL when live -->
-              <a href="#download" class="btn btn-primary" data-release-placeholder="NDBus-1.0.0-universal.dmg" data-i18n="dl.btn_dmg">Download DMG (6.7 MB)</a>
-              <button type="button" class="btn btn-obsidian" data-copy="32dc71eda8d88e8c28ecb2978107a53e3c9d01fe67c4cd050301ebebb07d1196" data-i18n="dl.copy_sha">Copy SHA256</button>
+              <!-- RELEASE_URL_PENDING: update to GitHub Releases asset URL + final SHA-256 once signed & notarized DMG is published -->
+              <a href="#download" class="btn btn-primary" data-release-placeholder="NDBus-1.0.0-macOS-Universal.dmg" data-i18n="dl.btn_dmg">DMG Pending Release</a>
+              <a href="https://github.com/yo1918/NDBus/releases" target="_blank" rel="noopener noreferrer" class="btn btn-obsidian" data-i18n="dl.github_releases">GitHub Releases</a>
             </div>
           </article>
 
@@ -1468,21 +1503,21 @@
           <article class="glass-card dl-card reveal">
             <div class="dl-top">
               <div>
-                <h3 class="dl-name">NDBus-1.0.0-universal.zip</h3>
-                <div class="dl-meta" data-i18n="dl.zip_meta">4.2 MB · Portable Universal App Archive</div>
+                <h3 class="dl-name">NDBus-1.0.0-macOS-Universal.zip</h3>
+                <div class="dl-meta" data-i18n="dl.zip_meta">Portable Universal App Archive (Notarized Release Pending)</div>
               </div>
               <span class="pill pill-mono" style="padding:4px 10px; font-size:11.5px; color:var(--ice);">ZIP</span>
             </div>
 
             <div class="sha-box">
               <span class="sha-label">SHA-256</span>
-              <code>db3953fb87a3845efdcf0d78da202d544eb458ec0345d75ec2f2bfb3ee0bb64d</code>
+              <code data-i18n="dl.sha_pending">Pending signed &amp; notarized v1.0.0 release</code>
             </div>
 
             <div class="dl-actions">
-              <!-- RELEASE_URL_PLACEHOLDER: replace href with published GitHub Releases asset URL when live -->
-              <a href="#download" class="btn btn-obsidian" data-release-placeholder="NDBus-1.0.0-universal.zip" data-i18n="dl.btn_zip">Download ZIP (4.2 MB)</a>
-              <button type="button" class="btn btn-obsidian" data-copy="db3953fb87a3845efdcf0d78da202d544eb458ec0345d75ec2f2bfb3ee0bb64d" data-i18n="dl.copy_sha">Copy SHA256</button>
+              <!-- RELEASE_URL_PENDING: update to GitHub Releases asset URL + final SHA-256 once signed & notarized DMG is published -->
+              <a href="#download" class="btn btn-obsidian" data-release-placeholder="NDBus-1.0.0-macOS-Universal.zip" data-i18n="dl.btn_zip">ZIP Pending Release</a>
+              <a href="https://github.com/yo1918/NDBus/releases" target="_blank" rel="noopener noreferrer" class="btn btn-obsidian" data-i18n="dl.github_releases">GitHub Releases</a>
             </div>
           </article>
         </div>
@@ -1490,10 +1525,31 @@
         <div class="release-note reveal">
           <div>
             <span data-i18n="dl.verify_hint">Verify after download:</span>
-            <code>shasum -a 256 NDBus-1.0.0-universal.dmg</code>
+            <code>shasum -a 256 NDBus-1.0.0-macOS-Universal.dmg</code>
           </div>
-          <button type="button" class="btn btn-obsidian btn-sm" data-copy="shasum -a 256 NDBus-1.0.0-universal.dmg" data-i18n="dl.copy_cmd">Copy Command</button>
+          <button type="button" class="btn btn-obsidian btn-sm" data-copy="shasum -a 256 NDBus-1.0.0-macOS-Universal.dmg" data-i18n="dl.copy_cmd">Copy Command</button>
         </div>
+      </div>
+    </section>
+
+    <!-- More from the Developer -->
+    <section id="more-apps" class="section" style="padding-top: 24px;">
+      <div class="container">
+        <div class="section-head reveal" style="margin-bottom: 24px;">
+          <div class="section-kicker"><span class="oled-dot ice" aria-hidden="true"></span><span data-i18n="more.kicker">More from the developer</span></div>
+          <h2 class="section-title" data-i18n="more.title">More from the developer</h2>
+        </div>
+
+        <article class="glass-card glass-card-hover more-apps-card reveal">
+          <div class="more-apps-info">
+            <h3 class="more-apps-title">
+              <span class="oled-dot ice" aria-hidden="true"></span>
+              <span data-i18n="more.ndpane_title">NDPane</span>
+            </h3>
+            <p class="more-apps-desc" data-i18n="more.ndpane_desc">Another macOS utility crafted by the developer of NDBus.</p>
+          </div>
+          <a href="https://ndpane.com/?ref=ndbus" target="_blank" rel="noopener noreferrer" class="btn btn-obsidian" data-i18n="more.ndpane_cta">Visit ndpane.com ↗</a>
+        </article>
       </div>
     </section>
   </main>
@@ -1503,11 +1559,12 @@
     <div class="container footer-inner">
       <div style="display:flex; align-items:center; gap:10px;">
         <img data-asset="appIcon" src="assets/app-icon.png" alt="" width="20" height="20" style="border-radius:5px;">
-        <span data-i18n="footer.copy">NDBus 1.0.0 · MIT License · Open Source &amp; Donation-Only</span>
+        <span data-i18n="footer.copy">NDBus 1.0.0 · MIT License · Open Source</span>
       </div>
       <div class="footer-links">
         <a href="#top" data-i18n="footer.top">Back to Top</a>
         <a href="#download" data-i18n="footer.checksums">Checksums</a>
+        <a href="https://github.com/yo1918/NDBus" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://existential.audio/blackhole/" target="_blank" rel="noopener noreferrer" data-i18n="footer.blackhole">BlackHole (Non-Affiliated Fallback)</a>
       </div>
     </div>
@@ -1649,24 +1706,30 @@
           'spec.k_hud': 'Monitoring & HUD',
           'spec.v_hud': 'Calibrated -48–0 dBFS Liquid-Crystal Peak Meter · Floating Non-Activating Mini HUD (Off / Auto Toast / Pinned)',
           'spec.k_license': 'License & Philosophy',
-          'spec.v_license': 'MIT Open Source · Free Forever · Voluntary Donation Support Only · No Ads, No Subscriptions, No Lock-in',
+          'spec.v_license': 'MIT Open Source · Free Forever · No Ads, No Subscriptions, No Lock-in',
           'dl.kicker': 'Release 1.0.0 · Universal Binary',
           'dl.title': 'Download & verify checksums.',
           'dl.desc': 'Choose the drag-and-drop DMG installer or portable ZIP archive. Verify integrity locally with macOS shasum.',
-          'dl.dmg_meta': '6.7 MB · macOS Drag-to-Applications Installer (Recommended)',
-          'dl.zip_meta': '4.2 MB · Portable Universal App Archive',
+          'dl.dmg_meta': 'Universal macOS Drag-to-Applications Installer (Notarized DMG Pending)',
+          'dl.zip_meta': 'Portable Universal App Archive (Notarized Release Pending)',
           'dl.recommended': 'Recommended',
-          'dl.btn_dmg': 'Download DMG (6.7 MB)',
-          'dl.btn_zip': 'Download ZIP (4.2 MB)',
-          'dl.copy_sha': 'Copy SHA256',
+          'dl.sha_pending': 'Pending signed & notarized v1.0.0 release',
+          'dl.btn_dmg': 'DMG Pending Release',
+          'dl.btn_zip': 'ZIP Pending Release',
+          'dl.github_releases': 'GitHub Releases',
           'dl.verify_hint': 'Verify after download:',
           'dl.copy_cmd': 'Copy Command',
-          'footer.copy': 'NDBus 1.0.0 · MIT License · Open Source & Donation-Only',
+          'more.kicker': 'More from the developer',
+          'more.title': 'More from the developer',
+          'more.ndpane_title': 'NDPane',
+          'more.ndpane_desc': 'Another macOS utility crafted by the developer of NDBus.',
+          'more.ndpane_cta': 'Visit ndpane.com ↗',
+          'footer.copy': 'NDBus 1.0.0 · MIT License · Open Source',
           'footer.top': 'Back to Top',
           'footer.checksums': 'Checksums',
           'footer.blackhole': 'BlackHole (Non-Affiliated Fallback)',
           'toast.copied': 'Copied ✓',
-          'toast.release_pending': 'Publish on GitHub Releases to activate direct download for '
+          'toast.release_pending': 'Signed & notarized v1.0.0 release pending on GitHub Releases: '
         },
         ko: {
           'meta.title': 'NDBus — macOS 썬더볼트 32-bit Float 무손실 오디오 버스',
@@ -1741,24 +1804,30 @@
           'spec.k_hud': '모니터링 & HUD',
           'spec.v_hud': '-48~0 dBFS 리퀴드 크리스탈 피크 미터 · 포커스 비침해 플로팅 미니 HUD (끔 / 자동 토스트 / 고정)',
           'spec.k_license': '라이선스 및 운영',
-          'spec.v_license': 'MIT 오픈소스 · 영구 무료 · 자발적 후원 전용 · 광고·구독·락인 없음',
+          'spec.v_license': 'MIT 오픈소스 · 무료 · 광고·구독·락인 없음',
           'dl.kicker': 'Release 1.0.0 · Universal Binary',
           'dl.title': '다운로드 및 SHA-256 무결성 검증.',
           'dl.desc': '드래그 설치용 DMG 또는 포터블 ZIP 중 선택해 다운로드하고 macOS shasum으로 무결성을 확인하세요.',
-          'dl.dmg_meta': '6.7 MB · macOS 드래그 앤 드롭 설치 이미지 (권장)',
-          'dl.zip_meta': '4.2 MB · 포터블 유니버설 앱 압축 파일',
+          'dl.dmg_meta': '유니버설 macOS 드래그 설치 이미지 (공증 DMG 준비 중)',
+          'dl.zip_meta': '포터블 유니버설 앱 압축 파일 (공증 릴리스 준비 중)',
           'dl.recommended': '권장',
-          'dl.btn_dmg': 'DMG 다운로드 (6.7 MB)',
-          'dl.btn_zip': 'ZIP 다운로드 (4.2 MB)',
-          'dl.copy_sha': 'SHA256 복사',
+          'dl.sha_pending': '서명·공증된 v1.0.0 릴리스 후 확정 예정',
+          'dl.btn_dmg': 'DMG 출시 준비 중',
+          'dl.btn_zip': 'ZIP 출시 준비 중',
+          'dl.github_releases': 'GitHub Releases',
           'dl.verify_hint': '다운로드 후 검증 명령:',
           'dl.copy_cmd': '명령 복사',
-          'footer.copy': 'NDBus 1.0.0 · MIT 라이선스 · 무료 오픈소스 (자발적 후원 전용)',
+          'more.kicker': 'More from the developer',
+          'more.title': '개발자의 다른 앱',
+          'more.ndpane_title': 'NDPane',
+          'more.ndpane_desc': 'NDBus 개발자가 만든 또 다른 macOS 유틸리티입니다.',
+          'more.ndpane_cta': 'ndpane.com 보기 ↗',
+          'footer.copy': 'NDBus 1.0.0 · MIT 라이선스 · 오픈소스',
           'footer.top': '맨 위로',
           'footer.checksums': '체크섬',
           'footer.blackhole': 'BlackHole (비제휴 폴백 드라이버)',
           'toast.copied': '복사됨 ✓',
-          'toast.release_pending': 'GitHub Releases 배포 후 직접 다운로드가 연결됩니다: '
+          'toast.release_pending': '서명·공증된 v1.0.0 릴리스 배포 후 GitHub Releases에서 제공됩니다: '
         }
       };
 

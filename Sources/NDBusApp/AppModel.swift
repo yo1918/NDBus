@@ -22,6 +22,7 @@ final class AppModel {
     @ObservationIgnored nonisolated(unsafe) private var meterTask: Task<Void, Never>?
     @ObservationIgnored nonisolated(unsafe) private var terminateObserver: (any NSObjectProtocol)?
     @ObservationIgnored var onOpenSetupGuide: (() -> Void)?
+    @ObservationIgnored var onOpenAbout: (() -> Void)?
     @ObservationIgnored var onHUDModeChanged: ((HUDDisplayMode) -> Void)?
 
     private(set) var launchAtLogin: Bool
@@ -256,6 +257,10 @@ final class AppModel {
         } else {
             SetupWindowController.shared.show(model: self)
         }
+    }
+
+    func openAbout() {
+        onOpenAbout?()
     }
 
     // MARK: Live macOS Permission Checks

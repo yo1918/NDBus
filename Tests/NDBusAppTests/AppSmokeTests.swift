@@ -423,4 +423,28 @@ final class AppSmokeTests: XCTestCase {
         XCTAssertEqual(relaunchedOrigin.x, draggedOrigin.x, accuracy: 0.5)
         XCTAssertEqual(relaunchedOrigin.y, draggedOrigin.y, accuracy: 0.5)
     }
+
+    @MainActor
+    func testAboutMetadataCallbackAndOffscreenLayout() {
+        _ = NSApplication.shared
+
+        XCTAssertEqual(NDBusAppInfo.githubURL.absoluteString, "https://github.com/yo1918/NDBus")
+        XCTAssertEqual(NDBusAppInfo.githubDisplayPath, "github.com/yo1918/NDBus")
+        XCTAssertFalse(NDBusAppInfo.shortVersion.isEmpty)
+        XCTAssertEqual(NDBusAppInfo.formattedVersion(), "v\(NDBusAppInfo.shortVersion)")
+        XCTAssertEqual(NDBusAppInfo.formattedVersion("1.2.3"), "v1.2.3")
+
+        let model = AppModel.preview(PreviewScene.controllerOn.snapshot(languageOverride: "ko"))
+        var openedCount = 0
+        model.onOpenAbout = { openedCount += 1 }
+        model.openAbout()
+        XCTAssertEqual(openedCount, 1)
+
+        for lang in ["en", "ko"] {
+            let host = NSHostingView(rootView: AboutView(l10n: L10n(languageOverride: lang)))
+            let size = host.fittingSize
+            XCTAssertEqual(size.width, 310, accuracy: 1.0, "AboutView width for \(lang)")
+            XCTAssertEqual(size.height, 248, accuracy: 1.0, "AboutView height for \(lang)")
+        }
+    }
 }

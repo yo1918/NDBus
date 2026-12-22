@@ -173,3 +173,7 @@
 "setup.perm_allow_button" = "Erlauben";
 "setup.perm_open_settings" = "Einstellungen";
 "setup.perm_tap_verify_note" = "macOS bestätigt die Systemaudioaufnahme erst bei Audiostart oder in den Systemeinstellungen.";
+"about.button" = "Über NDBus";
+"about.window_title" = "Über NDBus";
+"about.version_format" = "Version %@";
+"about.open_github" = "Auf GitHub öffnen";

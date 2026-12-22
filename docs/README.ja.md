@@ -54,11 +54,14 @@
 
 ---
 
-## サポート・ライセンス
+## ライセンス
 
-[MIT License](../LICENSE) のもとで無料公開されています（サブスクリプションやテレメトリはありません）。開発の継続は任意の寄付・スポンサーで支えられています。
-
-- **GitHub Sponsors**: *(公開前に `.github/FUNDING.yml` とリンクを更新してください)*
-- **Buy Me a Coffee / Ko-fi**: *(任意 — 公開前にリンクを追加してください)*
+[MIT License](../LICENSE) のもとで無料公開されているオープンソースソフトウェアです（サブスクリプションやテレメトリはありません）。
 
 *注記: BlackHole は Existential Audio Inc. の商標です。NDBus は BlackHole を同梱・リンク・再配布しておらず、ユーザーが別途インストールした `BlackHole 2ch`（[existential.audio/blackhole](https://existential.audio/blackhole/)）がある場合のみ自動検出します。*
+
+---
+
+## 開発者の他のプロジェクト
+
+- **NDPane** — [https://ndpane.com/?ref=ndbus](https://ndpane.com/?ref=ndbus)

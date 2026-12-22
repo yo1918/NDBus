@@ -173,3 +173,7 @@
 "setup.perm_allow_button" = "許可をリクエスト";
 "setup.perm_open_settings" = "設定を開く";
 "setup.perm_tap_verify_note" = "macOSでは音声の送信が始まるかシステム設定で確認するまで、システムオーディオ録音の許可状態を事前確認できません。";
+"about.button" = "NDBus について";
+"about.window_title" = "NDBus について";
+"about.version_format" = "バージョン %@";
+"about.open_github" = "GitHub を開く";

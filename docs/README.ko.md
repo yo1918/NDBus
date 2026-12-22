@@ -87,11 +87,14 @@ Developer ID 서명과 Apple 공증 절차는 [RELEASING.md](../RELEASING.md), �
 
 ---
 
-## 후원 및 라이선스
+## 라이선스
 
-NDBus는 [MIT 라이선스](../LICENSE)로 공개된 무료 오픈소스입니다. 유료 기능이나 구독, 원격 수집 없이 자발적인 후원만으로 운영됩니다.
-
-- **GitHub Sponsors**: *(배포 전 `.github/FUNDING.yml` 및 후원 링크를 업데이트하세요)*
-- **Buy Me a Coffee / Ko-fi**: *(선택 사항 — 배포 전 후원 링크를 추가하세요)*
+NDBus는 [MIT 라이선스](../LICENSE)로 공개된 무료 오픈소스입니다(유료 기능·구독·원격 수집 없음).
 
 *고지: BlackHole은 Existential Audio Inc.의 상표입니다. NDBus는 BlackHole을 포함하거나 링크·재배포하지 않으며, 사용자가 직접 설치한 `BlackHole 2ch`([existential.audio/blackhole](https://existential.audio/blackhole/))가 있을 때만 호환 대안으로 감지합니다.*
+
+---
+
+## 개발자의 다른 프로젝트
+
+- **NDPane** — [https://ndpane.com/?ref=ndbus](https://ndpane.com/?ref=ndbus)

@@ -173,3 +173,7 @@
 "setup.perm_allow_button" = "Permitir";
 "setup.perm_open_settings" = "Abrir Ajustes";
 "setup.perm_tap_verify_note" = "macOS confirma la grabación de audio del sistema cuando comienza el flujo o al revisarlo en Ajustes del Sistema.";
+"about.button" = "Acerca de NDBus";
+"about.window_title" = "Acerca de NDBus";
+"about.version_format" = "Versión %@";
+"about.open_github" = "Abrir en GitHub";

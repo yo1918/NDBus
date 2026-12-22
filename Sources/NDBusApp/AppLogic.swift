@@ -7,6 +7,22 @@ enum NDBusAppInfo {
     static let name = "NDBus"
     static let bundleIdentifier = "com.ndbus.app"
     static let launchAgentFileName = "\(bundleIdentifier).plist"
+    static let githubURL = URL(string: "https://github.com/yo1918/NDBus")!
+    static let githubDisplayPath = "github.com/yo1918/NDBus"
+
+    static var shortVersion: String {
+        if let raw = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                return trimmed
+            }
+        }
+        return "1.0.0"
+    }
+
+    static func formattedVersion(_ version: String = shortVersion) -> String {
+        "v\(version)"
+    }
 }
 
 // MARK: - Menu Bar Label

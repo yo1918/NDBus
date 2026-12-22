@@ -16,6 +16,11 @@ final class NDBusAppDelegate: NSObject, NSApplicationDelegate {
             MenuBarPanelController.shared.close()
             SetupWindowController.shared.show(model: model)
         }
+        model.onOpenAbout = { [weak model] in
+            guard let model else { return }
+            MenuBarPanelController.shared.close()
+            AboutWindowController.shared.show(l10n: model.snapshot.l10n)
+        }
         self.model = model
         model.start()
 
@@ -39,6 +44,14 @@ final class NDBusAppDelegate: NSObject, NSApplicationDelegate {
 
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu(title: NDBusAppInfo.name)
+        let aboutItem = NSMenuItem(
+            title: "About \(NDBusAppInfo.name)",
+            action: #selector(openAboutWindow),
+            keyEquivalent: ""
+        )
+        aboutItem.target = self
+        appMenu.addItem(aboutItem)
+        appMenu.addItem(.separator())
         appMenu.addItem(
             withTitle: "Quit \(NDBusAppInfo.name)",
             action: #selector(NSApplication.terminate(_:)),
@@ -57,6 +70,14 @@ final class NDBusAppDelegate: NSObject, NSApplicationDelegate {
         mainMenu.addItem(editMenuItem)
 
         NSApp.mainMenu = mainMenu
+    }
+
+    @objc private func openAboutWindow() {
+        if let model {
+            model.openAbout()
+        } else {
+            AboutWindowController.shared.show(l10n: L10n())
+        }
     }
 }
 

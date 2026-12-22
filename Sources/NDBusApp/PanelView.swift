@@ -844,6 +844,30 @@ struct PanelView: View {
                         Button(s.l10n.string("setup.open_button")) { model.openSetupGuide() }
                             .buttonStyle(ObsidianButtonStyle(variant: .compact))
                     }
+
+                    ObsidianDivider()
+
+                    HStack(spacing: 8) {
+                        Button(s.l10n.string("about.button")) { model.openAbout() }
+                            .buttonStyle(ObsidianButtonStyle(variant: .compact))
+                        Spacer(minLength: 6)
+                        Text(NDBusAppInfo.formattedVersion())
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .monospacedDigit()
+                            .foregroundStyle(ObsidianPalette.textMuted)
+                        Button {
+                            NSWorkspace.shared.open(NDBusAppInfo.githubURL)
+                        } label: {
+                            HStack(spacing: 3) {
+                                Text("GitHub")
+                                Image(systemName: "arrow.up.right")
+                                    .font(.system(size: 9.5, weight: .semibold))
+                            }
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(ObsidianPalette.textSecondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 .padding(.top, 10)
             }
