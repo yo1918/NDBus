@@ -2,6 +2,8 @@
 
 **English** | [한국어](docs/README.ko.md) | [日本語](docs/README.ja.md) | [简体中文](docs/README.zh-Hans.md)
 
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/dongdongdev)
+
 썬더볼트 케이블 직결만으로 두 대의 Mac 사이에서 외부 네트워크나 압축 없이 32-bit Float 원음 오디오(`44.1 / 48 / 88.2 / 96 / 192 kHz`)와 마이크를 공유하는 무료 오픈소스 macOS 앱입니다.
 
 **Showcase Page:** [https://yo1918.github.io/NDBus/](https://yo1918.github.io/NDBus/)
