@@ -1508,12 +1508,12 @@
 
             <div class="sha-box">
               <span class="sha-label">SHA-256</span>
-              <code>94e62c6335e3570461a236668fd2f2d0761c89b5c6c73a52d48db35d20b90872</code>
+              <code>38c66bc571bf589a651bcc84761907aa6a79c39f1678363cc8af19a21ebf94f8</code>
             </div>
 
             <div class="dl-actions">
               <a href="https://github.com/yo1918/NDBus/releases/download/v1.0.0/NDBus-1.0.0-macOS-Universal.dmg" class="btn btn-primary" data-i18n="dl.btn_dmg">Download DMG (7.0 MB)</a>
-              <button type="button" class="btn btn-obsidian" data-copy="94e62c6335e3570461a236668fd2f2d0761c89b5c6c73a52d48db35d20b90872" data-i18n="dl.copy_sha">Copy SHA256</button>
+              <button type="button" class="btn btn-obsidian" data-copy="38c66bc571bf589a651bcc84761907aa6a79c39f1678363cc8af19a21ebf94f8" data-i18n="dl.copy_sha">Copy SHA256</button>
             </div>
           </article>
 
@@ -1529,12 +1529,12 @@
 
             <div class="sha-box">
               <span class="sha-label">SHA-256</span>
-              <code>d5d83026a77355807dfdc0a1cb705de7adde31cbd7bedb2d80f04974b3c93d66</code>
+              <code>81c49925fb495aa27f9d1a69cc66167ca24a1a16c44929d364055e67ef4b0453</code>
             </div>
 
             <div class="dl-actions">
               <a href="https://github.com/yo1918/NDBus/releases/download/v1.0.0/NDBus-1.0.0-macOS-Universal.zip" class="btn btn-obsidian" data-i18n="dl.btn_zip">Download ZIP (4.5 MB)</a>
-              <button type="button" class="btn btn-obsidian" data-copy="d5d83026a77355807dfdc0a1cb705de7adde31cbd7bedb2d80f04974b3c93d66" data-i18n="dl.copy_sha">Copy SHA256</button>
+              <button type="button" class="btn btn-obsidian" data-copy="81c49925fb495aa27f9d1a69cc66167ca24a1a16c44929d364055e67ef4b0453" data-i18n="dl.copy_sha">Copy SHA256</button>
             </div>
           </article>
         </div>
@@ -1550,9 +1550,9 @@
           </div>
         </div>
 
-        <div id="support-slot" class="support-strip reveal" hidden>
+        <div id="support-slot" class="support-strip reveal">
           <span data-i18n="support.note">NDBus is free and open source — donations are completely optional.</span>
-          <a id="support-link" target="_blank" rel="noopener noreferrer" class="btn btn-obsidian btn-sm" data-i18n="support.cta">Support Development ↗</a>
+          <a id="support-link" href="https://ko-fi.com/dongdongdev" target="_blank" rel="noopener noreferrer" class="btn btn-obsidian btn-sm" data-i18n="support.cta">Support on Ko-fi ↗</a>
         </div>
       </div>
     </section>
@@ -1616,7 +1616,7 @@
     (function () {
       'use strict';
 
-      var POLAR_DONATION_URL = ''; // POLAR_DONATION_SLOT: paste confirmed Polar checkout URL (https://...) to show the subtle support link
+      var KOFI_DONATION_URL = 'https://ko-fi.com/dongdongdev'; // Optional Ko-fi donation URL (NDBus is free; donations are optional)
 
       var SHARED_ASSETS = {
         appIcon: 'assets/app-icon.png',
@@ -1746,7 +1746,7 @@
           'dl.verify_hint': 'Verify after download:',
           'dl.copy_cmd': 'Copy Command',
           'support.note': 'NDBus is free and open source — donations are completely optional.',
-          'support.cta': 'Support Development ↗',
+          'support.cta': 'Support on Ko-fi ↗',
           'more.kicker': 'More from the developer',
           'more.title': 'More from the developer',
           'more.ndpane_title': 'NDPane',
@@ -1844,7 +1844,7 @@
           'dl.verify_hint': '다운로드 후 검증 명령:',
           'dl.copy_cmd': '명령 복사',
           'support.note': 'NDBus는 무료 오픈소스 앱이며, 기부는 선택입니다.',
-          'support.cta': '개발 응원하기 ↗',
+          'support.cta': '개발 응원하기 (Ko-fi) ↗',
           'more.kicker': 'More from the developer',
           'more.title': '개발자의 다른 앱',
           'more.ndpane_title': 'NDPane',
@@ -2129,8 +2129,8 @@
         var supportSlot = document.getElementById('support-slot');
         var supportLink = document.getElementById('support-link');
         if (!supportSlot || !supportLink) return;
-        if (/^https:\/\//.test(POLAR_DONATION_URL)) {
-          supportLink.href = POLAR_DONATION_URL;
+        if (/^https:\/\//.test(KOFI_DONATION_URL)) {
+          supportLink.href = KOFI_DONATION_URL;
           supportSlot.hidden = false;
         } else {
           supportSlot.hidden = true;
