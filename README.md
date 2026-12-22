@@ -12,7 +12,7 @@
 
 ## Download
 
-Get **`NDBus-1.0.0-macOS-Universal.dmg`** (`arm64` + `x86_64`) from [GitHub Releases](https://github.com/yo1918/NDBus/releases) *(Apple Developer ID signed & notarized release pending)*. Open the `.dmg`, drag **`NDBus.app`** into **`Applications`** on both Macs, and follow the built-in 10-language Setup Guide.
+Get **`NDBus-1.0.0-macOS-Universal.dmg`** (`arm64` + `x86_64`, **Apple Developer ID signed & notarized**) from [GitHub Releases](https://github.com/yo1918/NDBus/releases). Open the `.dmg`, drag **`NDBus.app`** into **`Applications`** on both Macs, and follow the built-in 10-language Setup Guide.
 
 ## Requirements & Limitations
 

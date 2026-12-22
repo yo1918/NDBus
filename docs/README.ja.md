@@ -46,7 +46,7 @@
 ## クイックスタート
 
 1. 2台のMac（**macOS 14.2以降**、Apple Silicon `arm64` / Intel `x86_64` Universal Binary）を **Thunderbolt 3 / 4 / 5 ケーブル**で直結します（充電専用USB-Cケーブルは非対応・IP設定は不要です）。
-2. [GitHub Releases](https://github.com/yo1918/NDBus/releases) から **`NDBus-*.dmg`**（`NDBus.app → Applications` の2アイコン・ドラッグインストーラ、*Developer ID 署名・公証版は公開準備中*）を開き、**`NDBus.app`** を **`Applications`** フォルダへドラッグしてコピーします。
+2. [GitHub Releases](https://github.com/yo1918/NDBus/releases) から **`NDBus-*.dmg`**（`NDBus.app → Applications` の2アイコン・ドラッグインストーラ、**Apple Developer ID 署名・公証済み**）を開き、**`NDBus.app`** を **`Applications`** フォルダへドラッグしてコピーします。
 3. 両方のMacでアプリを起動すると、**10言語対応のセットアップガイド**が自動で開きます。役割選択、ブリッジ検出、権限設定、仮想マイクドライバ（アプリ内蔵）のワンクリックインストールをターミナルなしで完了できます。
 4. メインMacのメニューバーからスイッチを **ON** にします（`BlackHole 2ch` が既にインストールされている場合はフォールバックとして自動検出されます）。
 

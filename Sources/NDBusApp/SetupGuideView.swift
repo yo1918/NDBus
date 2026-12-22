@@ -430,7 +430,7 @@ struct SetupGuideView: View {
         HStack(spacing: 12) {
             HStack(spacing: 7) {
                 Toggle(l10n.string("advanced.launch_at_login"),
-                       isOn: Binding(get: { s.launchAtLogin }, set: model.setLaunchAtLogin))
+                       isOn: Binding(get: { s.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
                     .toggleStyle(ObsidianToggleStyle(size: .small))
                     .labelsHidden()
                 Text(l10n.string("advanced.launch_at_login"))
@@ -443,7 +443,7 @@ struct SetupGuideView: View {
                 options: [ObsidianMenuOption(value: String?.none, label: l10n.string("advanced.language_system"))]
                     + AppLanguage.supported.map { ObsidianMenuOption(value: String?.some($0.code), label: $0.nativeName) },
                 maxWidth: 148,
-                onSelect: model.setLanguage
+                onSelect: { model.setLanguage($0) }
             )
 
             Spacer()

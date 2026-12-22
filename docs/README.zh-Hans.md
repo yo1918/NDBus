@@ -46,7 +46,7 @@
 ## 快速开始
 
 1. 使用 **雷雳 3 / 4 / 5 数据线**直连两台 **macOS 14.2+** Mac（Apple Silicon `arm64` 与 Intel `x86_64` Universal Binary；不支持仅充电 USB-C 线，无需手动设置 IP）。
-2. 从 [GitHub Releases](https://github.com/yo1918/NDBus/releases) 下载并打开 **`NDBus-*.dmg`**（精简的 `NDBus.app → Applications` 双图标拖拽安装器，*Developer ID 签名与公证版本即将发布*），将 **`NDBus.app`** 拖入 **`Applications`** 文件夹。
+2. 从 [GitHub Releases](https://github.com/yo1918/NDBus/releases) 下载并打开 **`NDBus-*.dmg`**（精简的 `NDBus.app → Applications` 双图标拖拽安装器，**Apple Developer ID 签名与公证**），将 **`NDBus.app`** 拖入 **`Applications`** 文件夹。
 3. 在两台 Mac 上启动 NDBus，内置的 **10 语言设置指南**会自动打开，无需终端即可完成角色选择、网桥检测、权限设置以及内置虚拟麦克风驱动的一键安装。
 4. 在主 Mac 菜单栏打开总开关即可（若系统已安装 `BlackHole 2ch`，也会自动识别作为备用方案）。
 

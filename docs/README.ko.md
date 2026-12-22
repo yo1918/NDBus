@@ -56,7 +56,7 @@
 ## 빠른 설치
 
 1. 두 맥을 **썬더볼트 3 / 4 / 5 케이블**로 연결합니다. IP를 따로 설정할 필요는 없습니다.
-2. [GitHub Releases](https://github.com/yo1918/NDBus/releases)에서 **`NDBus-*.dmg`**(`NDBus.app → Applications` 2-아이콘 드래그 설치기, *Developer ID 서명·공증 배포 예정*)를 열고 **`NDBus.app`**을 **`Applications`** 폴더로 끌어다 놓습니다.
+2. [GitHub Releases](https://github.com/yo1918/NDBus/releases)에서 **`NDBus-*.dmg`**(`NDBus.app → Applications` 2-아이콘 드래그 설치기, **Apple Developer ID 서명·공증 완료**)를 열고 **`NDBus.app`**을 **`Applications`** 폴더로 끌어다 놓습니다.
 3. 양쪽 맥에서 NDBus를 열면 **10개 언어 설치 가이드**가 자동으로 열립니다.
    1. **메인 맥**(소리를 들을 맥) 또는 **원격 맥**(소리를 보낼 맥) 역할을 선택합니다.
    2. 썬더볼트 브릿지 연결 상태를 실시간으로 확인합니다.

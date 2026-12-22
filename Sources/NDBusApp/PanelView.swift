@@ -492,7 +492,7 @@ struct PanelView: View {
                     animateWaveform: model.isMeterPollingActive,
                     overridePhase: overrideWaveformPhase,
                     isExpanded: $signalPathExpanded,
-                    onTogglePinnedHUD: model.togglePinnedHUD
+                    onTogglePinnedHUD: { model.togglePinnedHUD() }
                 )
                 .id("signal-path-section")
                 listenCard(s)
@@ -538,7 +538,7 @@ struct PanelView: View {
                 .tracking(0.4)
                 .foregroundStyle(s.masterEnabled ? ObsidianPalette.mintPlatinum : ObsidianPalette.textMuted)
                 .shadow(color: s.masterEnabled ? ObsidianPalette.mintPlatinum.opacity(0.45) : .clear, radius: 5, y: 0)
-            Toggle(s.l10n.string("header.master_toggle_label"), isOn: Binding(get: { s.masterEnabled }, set: model.setMaster))
+            Toggle(s.l10n.string("header.master_toggle_label"), isOn: Binding(get: { s.masterEnabled }, set: { model.setMaster($0) }))
                 .toggleStyle(ObsidianToggleStyle(size: .large, accentTint: ObsidianPalette.mintPlatinum))
                 .labelsHidden()
                 .accessibilityLabel(s.l10n.string("header.master_toggle_label"))
@@ -588,14 +588,14 @@ struct PanelView: View {
 
     private func listenCard(_ s: PanelSnapshot) -> some View {
         let title = Wording.listenTitle(peerName: s.peerName, l10n: s.l10n)
-        return card(title, isOn: Binding(get: { s.listenRoute }, set: model.setListen), dimmed: !s.masterEnabled) {
+        return card(title, isOn: Binding(get: { s.listenRoute }, set: { model.setListen($0) }), dimmed: !s.masterEnabled) {
             HStack(spacing: 10) {
                 Image(systemName: "speaker.wave.2.fill")
                     .font(.system(size: 11.5))
                     .foregroundStyle(ObsidianPalette.textSecondary)
                 ObsidianSlider(
                     value: s.volume,
-                    onChange: model.setVolume,
+                    onChange: { model.setVolume($0) },
                     onDoubleTap: { model.setVolume(1) }
                 )
                 Text("\(Int((s.volume * 100).rounded(.down)))%")
@@ -623,14 +623,14 @@ struct PanelView: View {
                 selected: s.selectedOutputUID,
                 allowsDefault: true,
                 l10n: s.l10n,
-                onSelect: model.setOutputDevice
+                onSelect: { model.setOutputDevice($0) }
             )
 
             obsidianDisclosure(s.l10n.string("card.options"), isExpanded: $optionsOpen) {
                 VStack(alignment: .leading, spacing: 9) {
                     switchRow(
                         s.l10n.string("card.mute_remote_speaker"),
-                        isOn: Binding(get: { s.muteRemoteSpeaker }, set: model.setMuteRemoteSpeaker)
+                        isOn: Binding(get: { s.muteRemoteSpeaker }, set: { model.setMuteRemoteSpeaker($0) })
                     )
                     devicePicker(
                         s.l10n.string("card.remote_capture_device"),
@@ -638,7 +638,7 @@ struct PanelView: View {
                         selected: s.selectedCaptureUID,
                         emptyText: s.connected ? s.l10n.string("card.no_devices") : s.l10n.string("card.select_after_connect"),
                         l10n: s.l10n,
-                        onSelect: model.setCaptureDevice
+                        onSelect: { model.setCaptureDevice($0) }
                     )
                 }
                 .padding(.top, 6)
@@ -649,14 +649,14 @@ struct PanelView: View {
 
     private func micCard(_ s: PanelSnapshot) -> some View {
         let title = Wording.micTitle(peerName: s.peerName, l10n: s.l10n)
-        return card(title, isOn: Binding(get: { s.micRoute }, set: model.setMic), dimmed: !s.masterEnabled) {
+        return card(title, isOn: Binding(get: { s.micRoute }, set: { model.setMic($0) }), dimmed: !s.masterEnabled) {
             devicePicker(
                 s.l10n.string("card.input_device"),
                 devices: s.inputDevices,
                 selected: s.selectedInputUID,
                 allowsDefault: true,
                 l10n: s.l10n,
-                onSelect: model.setInputDevice
+                onSelect: { model.setInputDevice($0) }
             )
             HStack {
                 ObsidianStatusPill(
@@ -723,7 +723,7 @@ struct PanelView: View {
                                     ObsidianMenuOption(value: $0, label: Wording.bufferName($0, l10n: s.l10n))
                                 },
                                 maxWidth: 184,
-                                onSelect: model.setBufferPreset
+                                onSelect: { model.setBufferPreset($0) }
                             )
                         }
                         ViewThatFits(in: .horizontal) {
@@ -740,7 +740,7 @@ struct PanelView: View {
                                     .opacity(s.connected ? 1 : 0.45)
                                 Toggle(
                                     s.l10n.string("advanced.sample_rate_sync"),
-                                    isOn: Binding(get: { s.sampleRateSync }, set: model.setSampleRateSync)
+                                    isOn: Binding(get: { s.sampleRateSync }, set: { model.setSampleRateSync($0) })
                                 )
                                 .toggleStyle(ObsidianToggleStyle(size: .small))
                                 .labelsHidden()
@@ -749,7 +749,7 @@ struct PanelView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 switchRow(
                                     s.l10n.string("advanced.sample_rate_sync"),
-                                    isOn: Binding(get: { s.sampleRateSync }, set: model.setSampleRateSync)
+                                    isOn: Binding(get: { s.sampleRateSync }, set: { model.setSampleRateSync($0) })
                                 )
                                 HStack {
                                     Spacer()
@@ -763,7 +763,7 @@ struct PanelView: View {
 
                         switchRow(
                             s.l10n.string("advanced.show_sample_rate"),
-                            isOn: Binding(get: { s.showSampleRateInMenuBar }, set: model.setShowSampleRateInMenuBar)
+                            isOn: Binding(get: { s.showSampleRateInMenuBar }, set: { model.setShowSampleRateInMenuBar($0) })
                         )
                         labeledMenuRow(s.l10n.string("advanced.hud_mode")) {
                             ObsidianMenuPicker(
@@ -772,13 +772,13 @@ struct PanelView: View {
                                     ObsidianMenuOption(value: $0, label: Wording.hudModeName($0, l10n: s.l10n))
                                 },
                                 maxWidth: 164,
-                                onSelect: model.setHUDMode
+                                onSelect: { model.setHUDMode($0) }
                             )
                         }
                     } else {
                         switchRow(
                             s.l10n.string("advanced.show_sample_rate"),
-                            isOn: Binding(get: { s.showSampleRateInMenuBar }, set: model.setShowSampleRateInMenuBar)
+                            isOn: Binding(get: { s.showSampleRateInMenuBar }, set: { model.setShowSampleRateInMenuBar($0) })
                         )
                     }
 
@@ -791,7 +791,7 @@ struct PanelView: View {
                                 ObsidianMenuOption(value: NodeRole?.some(.agent), label: s.l10n.string("role.agent")),
                             ],
                             maxWidth: 164,
-                            onSelect: model.setRole
+                            onSelect: { model.setRole($0) }
                         )
                     }
 
@@ -801,7 +801,7 @@ struct PanelView: View {
                             options: [ObsidianMenuOption(value: String?.none, label: s.l10n.string("advanced.language_system"))]
                                 + AppLanguage.supported.map { ObsidianMenuOption(value: String?.some($0.code), label: $0.nativeName) },
                             maxWidth: 164,
-                            onSelect: model.setLanguage
+                            onSelect: { model.setLanguage($0) }
                         )
                     }
 
@@ -1028,7 +1028,7 @@ struct PanelView: View {
     private func loginSwitch(_ s: PanelSnapshot) -> some View {
         switchRow(
             s.l10n.string("advanced.launch_at_login"),
-            isOn: Binding(get: { s.launchAtLogin }, set: model.setLaunchAtLogin)
+            isOn: Binding(get: { s.launchAtLogin }, set: { model.setLaunchAtLogin($0) })
         )
     }
 
