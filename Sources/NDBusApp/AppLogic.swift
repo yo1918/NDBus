@@ -19,7 +19,7 @@ enum NDBusAppInfo {
                 return trimmed
             }
         }
-        return "1.0.1"
+        return "1.0.2"
     }
 
     static func formattedVersion(_ version: String = shortVersion) -> String {

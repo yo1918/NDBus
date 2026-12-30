@@ -303,4 +303,65 @@ final class ASRCTests: XCTestCase {
         XCTAssertEqual(Array(UnsafeBufferPointer(start: right + 64, count: 8)), [Float](repeating: 9, count: 8), "버퍼 밖은 그대로")
         XCTAssertEqual(Array(UnsafeBufferPointer(start: third + 32, count: 8)), [Float](repeating: 9, count: 8), "짧은 버퍼 밖은 그대로")
     }
+
+    // MARK: 16 kHz / 비-Hi-Res 마이크 자동 변환
+
+    func testVirtualMicRatePreservesHiResAndMapsLegacyMicRates() {
+        for rate in HiResSampleRate.supported {
+            XCTAssertEqual(HiResSampleRate.virtualMicRate(for: rate), rate)
+        }
+        XCTAssertEqual(HiResSampleRate.virtualMicRate(for: 16_000), 48_000)
+        XCTAssertEqual(HiResSampleRate.virtualMicRate(for: 24_000), 48_000)
+        XCTAssertEqual(HiResSampleRate.virtualMicRate(for: 32_000), 48_000)
+        XCTAssertEqual(HiResSampleRate.virtualMicRate(for: 8_000), 48_000)
+        XCTAssertEqual(HiResSampleRate.virtualMicRate(for: 11_025), 44_100)
+        XCTAssertEqual(HiResSampleRate.virtualMicRate(for: 22_050), 44_100)
+        XCTAssertEqual(HiResSampleRate.virtualMicRate(for: 384_000), 192_000)
+    }
+
+    func testStreamingResamplerConverts16kHzStereoSineTo48kHz() {
+        let inRate = 16_000.0
+        let outRate = 48_000.0
+        let channels = 2
+        let inFrames = 3_200 // 0.2s @ 16 kHz
+        var input = [Float](repeating: 0, count: inFrames * channels)
+        for f in 0..<inFrames {
+            let s = Float(sin(2.0 * .pi * 1_000.0 * Double(f) / inRate))
+            input[2 * f] = s
+            input[2 * f + 1] = -s
+        }
+
+        let converter = StreamingResampler(inputSampleRate: inRate, outputSampleRate: outRate, channels: channels)
+        var output: [Float] = []
+        let chunk = 160
+        var offset = 0
+        while offset < inFrames {
+            let count = min(chunk, inFrames - offset)
+            input.withUnsafeBufferPointer { buf in
+                _ = converter.push(buf.baseAddress! + offset * channels, frames: count) { converted, outCount in
+                    output.append(contentsOf: UnsafeBufferPointer(start: converted, count: outCount * channels))
+                    return outCount
+                }
+            }
+            offset += count
+        }
+
+        let outFrames = output.count / channels
+        // 3x ratio minus filter warm-up tail
+        XCTAssertGreaterThan(outFrames, Int(Double(inFrames) * 2.8))
+        XCTAssertLessThanOrEqual(outFrames, inFrames * 3)
+        XCTAssertTrue(output.allSatisfy { $0.isFinite })
+
+        let step = inRate / outRate
+        var maxError: Float = 0
+        let skip = 128
+        for f in skip..<outFrames {
+            let expectedL = Float(sin(2.0 * .pi * 1_000.0 * Double(f) * step / inRate))
+            let actualL = output[2 * f]
+            let actualR = output[2 * f + 1]
+            maxError = max(maxError, abs(actualL - expectedL))
+            maxError = max(maxError, abs(actualR + expectedL))
+        }
+        XCTAssertLessThan(maxError, 5e-3, "16kHz→48kHz 1kHz sine max error \(maxError)")
+    }
 }

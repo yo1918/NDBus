@@ -5,8 +5,8 @@
 #                      [--output <dir>] [--skip-dmg] [--plain-dmg]
 set -euo pipefail
 
-VERSION="${NDBUS_VERSION:-1.0.1}"
-BUILD_NUMBER="${NDBUS_BUILD_NUMBER:-2}"
+VERSION="${NDBUS_VERSION:-1.0.2}"
+BUILD_NUMBER="${NDBUS_BUILD_NUMBER:-3}"
 ARCH=universal
 SIGN_IDENTITY="${NDBUS_SIGN_IDENTITY:--}"
 NOTARIZE=0

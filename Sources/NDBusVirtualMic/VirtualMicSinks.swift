@@ -5,8 +5,8 @@ typealias MicDeviceList = @Sendable () throws -> [AudioDeviceInfo]
 typealias SharedMicProducer = @Sendable (Double) throws -> SharedMemoryRingBuffer
 
 private func validate(_ format: PCMFormat) throws {
-    guard format.channels == 2, HiResSampleRate.isSupported(format.sampleRate) else {
-        throw NDBusError("Virtual mic supports stereo PCM at 44.1/48/88.2/96/192 kHz.")
+    guard format.channels == 2, PCMPacket.sampleRateRange.contains(format.sampleRate) else {
+        throw NDBusError("Virtual mic supports stereo PCM within \(Int(PCMPacket.sampleRateRange.lowerBound))–\(Int(PCMPacket.sampleRateRange.upperBound)) Hz.")
     }
 }
 
@@ -16,6 +16,7 @@ public final class HALSharedMemoryVirtualMicSink: VirtualMicSink, @unchecked Sen
     private let createProducer: SharedMicProducer
     private var status: VirtualMicStatus
     private var producer: SharedMemoryRingBuffer?
+    private var resampler: StreamingResampler?
     private var lastReadIndex: UInt64 = 0
     private var framesWithoutRead = 0
     private var stalledFrameLimit = 0
@@ -48,26 +49,41 @@ public final class HALSharedMemoryVirtualMicSink: VirtualMicSink, @unchecked Sen
     }
 
     public func start(format: PCMFormat) throws {
-        try validate(format)
         try lock.withLock {
             let device = VirtualMicBackendFactory.device(for: .halDriver, in: try devices())
             status = VirtualMicBackendFactory.status(for: .halDriver, device: device)
+            do {
+                try validate(format)
+            } catch {
+                producer = nil
+                resampler = nil
+                status = VirtualMicBackendFactory.status(for: .halDriver, device: device, error: String(describing: error))
+                throw error
+            }
             guard let device else {
                 producer = nil
+                resampler = nil
                 throw NDBusError(status.message)
             }
+            let targetRate = HiResSampleRate.virtualMicRate(for: format.sampleRate)
             do {
-                let buffer = try producer ?? createProducer(format.sampleRate)
+                let buffer = try producer ?? createProducer(targetRate)
                 // 같은 샘플레이트로 재시작해도 이전 스트림에 남은 PCM은 버립니다.
-                buffer.updateSampleRate(format.sampleRate)
+                buffer.updateSampleRate(targetRate)
                 buffer.touchHeartbeat()
                 producer = buffer
+                resampler = targetRate == format.sampleRate
+                    ? nil
+                    : StreamingResampler(inputSampleRate: format.sampleRate,
+                                         outputSampleRate: targetRate,
+                                         channels: format.channels)
                 lastReadIndex = buffer.ring.readIndex.load()
                 framesWithoutRead = 0
-                stalledFrameLimit = min(buffer.capacityFrames, Int(format.sampleRate / 5))
+                stalledFrameLimit = min(buffer.capacityFrames, Int(targetRate / 5))
                 status.isStreaming = true
-                status.format = format
+                status.format = PCMFormat(sampleRate: targetRate, channels: format.channels)
             } catch {
+                resampler = nil
                 status = VirtualMicBackendFactory.status(for: .halDriver, device: device, error: String(describing: error))
                 throw error
             }
@@ -79,6 +95,16 @@ public final class HALSharedMemoryVirtualMicSink: VirtualMicSink, @unchecked Sen
         lock.withLock {
             guard let producer, frames > 0 else { return 0 }
             checkReadProgress(producer)
+            if let resampler {
+                var overflowed = false
+                let accepted = resampler.push(samples, frames: frames) { converted, count in
+                    let written = producer.write(converted, frames: count)
+                    framesWithoutRead += min(count, stalledFrameLimit - framesWithoutRead)
+                    if written < count { overflowed = true }
+                    return written
+                }
+                return overflowed ? 0 : accepted
+            }
             let written = producer.write(samples, frames: frames)
             // 이미 링이 가득 차 있으면, 읽기 없이 버린 프레임도 대기량에 포함한다.
             framesWithoutRead += min(frames, stalledFrameLimit - framesWithoutRead)
@@ -96,6 +122,7 @@ public final class HALSharedMemoryVirtualMicSink: VirtualMicSink, @unchecked Sen
 
     public func markDiscontinuity() {
         lock.withLock {
+            resampler?.reset()
             producer?.markDiscontinuity()
             producer?.touchHeartbeat()
         }
@@ -103,6 +130,7 @@ public final class HALSharedMemoryVirtualMicSink: VirtualMicSink, @unchecked Sen
 
     public func stop() {
         lock.withLock {
+            resampler = nil
             producer?.isActive = false
             producer = nil
             status.isStreaming = false

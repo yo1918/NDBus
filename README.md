@@ -21,7 +21,7 @@ A free, open-source macOS app that shares uncompressed 32-bit Float audio (`44.1
 ## Download
 
 
-Get **`NDBus-1.0.1-macOS-Universal.dmg`** (`arm64` + `x86_64`, **Apple Developer ID signed & notarized**) from [GitHub Releases](https://github.com/yo1918/NDBus/releases). Open the `.dmg`, drag **`NDBus.app`** into **`Applications`** on both Macs, and follow the built-in 10-language Setup Guide.
+Get **`NDBus-1.0.2-macOS-Universal.dmg`** (`arm64` + `x86_64`, **Apple Developer ID signed & notarized**) from [GitHub Releases](https://github.com/yo1918/NDBus/releases). Open the `.dmg`, drag **`NDBus.app`** into **`Applications`** on both Macs, and follow the built-in 10-language Setup Guide.
 
 
 ## Requirements & Limitations
@@ -44,7 +44,7 @@ Get **`NDBus-1.0.1-macOS-Universal.dmg`** (`arm64` + `x86_64`, **Apple Developer
 swift test
 Drivers/NDBusMic/test-driver.sh
 Scripts/build-app.sh --configuration release --output dist
-Scripts/release.sh --version 1.0.1 --arch universal --output release
+Scripts/release.sh --version 1.0.2 --arch universal --output release
 ```
 
 

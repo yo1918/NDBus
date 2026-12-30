@@ -453,10 +453,47 @@ final class EngineLoopbackIntegrationTests: XCTestCase {
         NDBusConfigStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("ndbus-engine-\(UUID()).json"))
     }
 
+    func testSixteenKilohertzMicResamplesTo48kHzAcrossLoopback() async throws {
+        let ports = randomPorts()
+        let rate = Shared(48_000.0)
+        let micRate = Shared(16_000.0)
+        let sink = RecordingVirtualMicSink()
+        let miniStore = temporaryStore()
+        let studioStore = temporaryStore()
+        defer { remove(miniStore, studioStore) }
+        let miniProbe = EngineProbe()
+        let studioProbe = EngineProbe()
+        let mini = try makeEngine(.agent, ports: ports, store: miniStore, sink: sink,
+                                  miniRate: rate, dacRate: rate, probe: miniProbe)
+        let studio = try makeEngine(.controller, ports: ports, store: studioStore, sink: NullVirtualMicSink(),
+                                    miniRate: rate, dacRate: rate, probe: studioProbe, micRate: micRate)
+        mini.start()
+        studio.start()
+        defer { studio.stop(); mini.stop() }
+
+        try await waitOnMain("connected") { studio.connectionState == .connected && mini.connectionState == .connected ? true : nil }
+        studio.setMasterEnabled(true)
+        studio.setRoute(.remoteOutputToLocal, enabled: false)
+        studio.setRoute(.localMicToRemote, enabled: true)
+
+        try await waitOnMain("16k mic resampled to 48k", timeout: 4) {
+            mini.activeRoutes.contains(.localMicToRemote) && sink.frameCount > 8_000 ? true : nil
+        }
+        XCTAssertEqual(studio.streamFormats[.localMicToRemote], PCMFormat(sampleRate: 48_000, channels: 2))
+        XCTAssertEqual(sink.formats.first, PCMFormat(sampleRate: 48_000, channels: 2))
+        XCTAssertNil(mini.routeErrors[.localMicToRemote])
+        XCTAssertNil(studio.routeErrors[.localMicToRemote])
+        let samples = sink.samples
+        XCTAssertTrue(samples.allSatisfy { $0.isFinite })
+        let peak = samples.map(abs).max() ?? 0
+        XCTAssertGreaterThan(peak, 0.001, "expected non-zero resampled mic audio")
+    }
+
     private func makeEngine(_ role: NodeRole, ports: NDBusEngineDependencies.Ports, store: NDBusConfigStore,
                             sink: any VirtualMicSink, miniRate: Shared<Double>, dacRate: Shared<Double>,
                             probe: EngineProbe, resetConfig: Bool = true, sampleRateSync: Bool = false,
-                            bridge: Shared<ThunderboltBridgeInfo?>? = nil, addresses: Shared<String>? = nil) throws -> NDBusEngine {
+                            bridge: Shared<ThunderboltBridgeInfo?>? = nil, addresses: Shared<String>? = nil,
+                            micRate: Shared<Double> = Shared(48_000)) throws -> NDBusEngine {
         if resetConfig {
             var config = NDBusConfig()
             config.roleOverride = role
@@ -491,7 +528,7 @@ final class EngineLoopbackIntegrationTests: XCTestCase {
         }
         deps.makeMicrophoneCapture = { configuration in
             probe.microphoneCaptures.append(configuration)
-            return FakeClockedCapture(rate: Shared(48_000))
+            return FakeClockedCapture(rate: micRate)
         }
         deps.makePlayback = { _, _ in
             probe.playbackAttempts += 1

@@ -908,7 +908,18 @@ public final class NDBusEngine {
         guard let signature else { return }
         do {
             micInbound = try VirtualMicInbound(signature: signature, port: deps.ports.pcmLocalMicToRemote,
-                                               bindAddress: bindHost ?? "0.0.0.0", allowedSource: peerHost, sink: deps.virtualMicSink)
+                                               bindAddress: bindHost ?? "0.0.0.0", allowedSource: peerHost,
+                                               sink: deps.virtualMicSink) { [weak self] message in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        guard let self, self.micInbound?.signature == signature else { return }
+                        self.routeErrors[.localMicToRemote] = message
+                        if let message {
+                            self.lastError = "virtual mic: \(message)"
+                        }
+                    }
+                }
+            }
             routeErrors[.localMicToRemote] = nil
         } catch {
             routeErrors[.localMicToRemote] = "\(error)"

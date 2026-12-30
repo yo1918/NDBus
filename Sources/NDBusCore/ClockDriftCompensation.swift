@@ -218,3 +218,87 @@ public struct DriftController {
         return correction
     }
 }
+
+/// Non-realtime streaming sample-rate converter built on `SincKernel` and `WindowedSincResampler`.
+/// Used only when a microphone operates outside `HiResSampleRate.supported` (e.g., 16/24/32 kHz headsets).
+public final class StreamingResampler: @unchecked Sendable {
+    public let inputSampleRate: Double
+    public let outputSampleRate: Double
+    public let channels: Int
+    public let step: Double
+
+    private let kernel: SincKernel
+    private let work: UnsafeMutablePointer<Float>
+    private let inputRing: SPSCRingBuffer
+    private var resampler: WindowedSincResampler
+    private var chunkBuffer: [Float]
+
+    public init(inputSampleRate: Double, outputSampleRate: Double, channels: Int, maxOutputBlockFrames: Int = 2_048) {
+        precondition(inputSampleRate > 0 && outputSampleRate > 0 && channels > 0 && maxOutputBlockFrames > 0)
+        self.inputSampleRate = inputSampleRate
+        self.outputSampleRate = outputSampleRate
+        self.channels = channels
+        self.step = inputSampleRate / outputSampleRate
+
+        let cutoff = SincKernel.cutoff(forStep: step)
+        let kernel = SincKernel(cutoff: cutoff)
+        self.kernel = kernel
+
+        let maxPull = Int((Double(maxOutputBlockFrames) * step).rounded(.up)) + 4 * kernel.halfTaps
+        let workCapacityFrames = max(4 * kernel.halfTaps, maxPull + 4 * kernel.halfTaps)
+        let work = UnsafeMutablePointer<Float>.allocate(capacity: workCapacityFrames * channels)
+        work.initialize(repeating: 0, count: workCapacityFrames * channels)
+        self.work = work
+
+        self.inputRing = SPSCRingBuffer(capacityFrames: max(4_096, workCapacityFrames * 2), channels: channels)
+        self.resampler = WindowedSincResampler(work: work, capacityFrames: workCapacityFrames,
+                                               channels: channels, kernel: kernel)
+        self.chunkBuffer = [Float](repeating: 0, count: max(64, min(maxOutputBlockFrames, 256)) * channels)
+    }
+
+    deinit {
+        work.deallocate()
+    }
+
+    public func reset() {
+        let queued = inputRing.view.availableToRead
+        if queued > 0 {
+            _ = inputRing.view.discard(frames: queued)
+        }
+        resampler.reset()
+    }
+
+    public func inputFramesNeeded(outputFrames: Int) -> Int {
+        resampler.inputFramesNeeded(outputFrames: outputFrames, step: step)
+    }
+
+    public func process(from ring: SPSCRingView, into output: UnsafeMutablePointer<Float>, outputFrames: Int) -> Bool {
+        resampler.process(from: ring, into: output, frames: outputFrames, step: step)
+    }
+
+    @discardableResult
+    public func push(_ samples: UnsafePointer<Float>, frames: Int, chunkFrames: Int = 64,
+                     emit: (UnsafePointer<Float>, Int) -> Int) -> Int {
+        guard frames > 0, chunkFrames > 0 else { return 0 }
+        let requiredSamples = chunkFrames * channels
+        if chunkBuffer.count < requiredSamples {
+            chunkBuffer = [Float](repeating: 0, count: requiredSamples)
+        }
+        let accepted = inputRing.view.write(samples, frames: frames)
+        while inputRing.view.availableToRead >= resampler.inputFramesNeeded(outputFrames: chunkFrames, step: step) {
+            var written = 0
+            let ok = chunkBuffer.withUnsafeMutableBufferPointer { out -> Bool in
+                guard let base = out.baseAddress else { return false }
+                guard resampler.process(from: inputRing.view, into: base, frames: chunkFrames, step: step) else {
+                    return false
+                }
+                written = emit(base, chunkFrames)
+                return true
+            }
+            if !ok || written < chunkFrames {
+                break
+            }
+        }
+        return accepted
+    }
+}

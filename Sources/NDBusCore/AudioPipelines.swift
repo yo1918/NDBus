@@ -74,8 +74,24 @@ final class OutboundRoute {
         self.signature = signature
         self.capture = capture
         sender = try PCMStreamSender(route: route, format: .stereo48k, host: host, port: port, onChecksum: onChecksum)
-        format = try capture.start(writingTo: sender.producer)
-        sender.setSampleRate(format.sampleRate)
+        let capturedFormat = try capture.start(writingTo: sender.producer)
+        if route == .localMicToRemote {
+            guard PCMPacket.sampleRateRange.contains(capturedFormat.sampleRate) else {
+                capture.stop()
+                throw NDBusError("mic sample rate outside \(PCMPacket.sampleRateRange): \(capturedFormat.sampleRate) Hz")
+            }
+            let targetRate = HiResSampleRate.virtualMicRate(for: capturedFormat.sampleRate)
+            if targetRate != capturedFormat.sampleRate {
+                sender.setResampling(inputSampleRate: capturedFormat.sampleRate, outputSampleRate: targetRate)
+                format = PCMFormat(sampleRate: targetRate, channels: capturedFormat.channels)
+            } else {
+                sender.setSampleRate(capturedFormat.sampleRate)
+                format = capturedFormat
+            }
+        } else {
+            sender.setSampleRate(capturedFormat.sampleRate)
+            format = capturedFormat
+        }
         sender.start()
     }
 
@@ -210,9 +226,10 @@ final class VirtualMicInbound: @unchecked Sendable {
     let receiver: PCMStreamReceiver
     private let state: SinkState
 
-    init(signature: String, port: UInt16, bindAddress: String, allowedSource: String?, sink: any VirtualMicSink) throws {
+    init(signature: String, port: UInt16, bindAddress: String, allowedSource: String?, sink: any VirtualMicSink,
+         onError: (@Sendable (String?) -> Void)? = nil) throws {
         self.signature = signature
-        let state = SinkState(sink: sink)
+        let state = SinkState(sink: sink, onError: onError)
         self.state = state
         receiver = try PCMStreamReceiver(route: .localMicToRemote, port: port, bindAddress: bindAddress,
                                          allowedSourceHost: allowedSource) { header, samples, continuity in
@@ -230,11 +247,18 @@ final class VirtualMicInbound: @unchecked Sendable {
     }
 
     final class SinkState: @unchecked Sendable {
+        static let retryIntervalMs: UInt64 = 1_000
         let sink: any VirtualMicSink
+        private let onError: (@Sendable (String?) -> Void)?
         private let lock = NSLock()
         private var current: PCMFormat?
         private var splicer: StreamSplicer?
-        init(sink: any VirtualMicSink) { self.sink = sink }
+        private var failedFormat: PCMFormat?
+        private var retryAtMs: UInt64 = 0
+        init(sink: any VirtualMicSink, onError: (@Sendable (String?) -> Void)? = nil) {
+            self.sink = sink
+            self.onError = onError
+        }
 
         var format: PCMFormat? { lock.withLock { current } }
         /// 가상 마이크 쪽 링이 가득 차 버려진 프레임 수(형식이 바뀌어도 누적).
@@ -243,8 +267,13 @@ final class VirtualMicInbound: @unchecked Sendable {
 
         func deliver(header: PCMPacket.Header, samples: UnsafePointer<Float>, continuity: PCMContinuity) {
             let format = header.format
+            var errorUpdate: String??
             lock.withLock {
                 if current != format {
+                    let now = monotonicMilliseconds()
+                    if failedFormat == format && now < retryAtMs {
+                        return
+                    }
                     if current != nil { sink.stop() }
                     current = nil
                     droppedBefore += splicer?.droppedFrames ?? 0
@@ -252,8 +281,13 @@ final class VirtualMicInbound: @unchecked Sendable {
                     do {
                         try sink.start(format: format)
                     } catch {
+                        failedFormat = format
+                        retryAtMs = now + Self.retryIntervalMs
+                        errorUpdate = .some(String(describing: error))
                         return
                     }
+                    failedFormat = nil
+                    retryAtMs = 0
                     current = format
                     let sink = self.sink
                     let splicer = StreamSplicer(channels: format.channels,
@@ -261,8 +295,12 @@ final class VirtualMicInbound: @unchecked Sendable {
                                                 onBoundary: { sink.markDiscontinuity() })
                     splicer.reset(sampleRate: format.sampleRate)
                     self.splicer = splicer
+                    errorUpdate = .some(nil)
                 }
                 splicer?.push(samples, frames: header.frameCount, continuity: continuity)
+            }
+            if let errorUpdate {
+                onError?(errorUpdate)
             }
         }
 
@@ -271,6 +309,8 @@ final class VirtualMicInbound: @unchecked Sendable {
                 if current != nil { sink.stop() }
                 current = nil
                 splicer = nil
+                failedFormat = nil
+                retryAtMs = 0
             }
         }
     }

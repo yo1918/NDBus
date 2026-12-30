@@ -167,4 +167,48 @@ final class VirtualMicContractTests: XCTestCase {
         XCTAssertTrue(lines[0].hasPrefix("NDBus Mic | "), response)
         XCTAssertTrue(lines[0].hasSuffix("CoreAudio=\(hasHAL ? "yes" : "no")"), response)
     }
+
+    func testHALSinkResamples16kHzInputTo48kHzSharedMemory() throws {
+        let devices = [hal]
+        let name = "/ta-mic-" + UUID().uuidString.prefix(16)
+        defer { SharedMemoryRingBuffer.unlink(name: name) }
+        let sink = HALSharedMemoryVirtualMicSink(devices: { devices }, createProducer: { rate in
+            try SharedMemoryRingBuffer.createProducer(name: name, sampleRate: rate, capacityFrames: 4_096)
+        })
+        try sink.start(format: PCMFormat(sampleRate: 16_000, channels: 2))
+        let consumer = try SharedMemoryRingBuffer.openConsumer(name: name)
+        XCTAssertEqual(consumer.sampleRate, 48_000)
+        XCTAssertEqual(sink.state.format, PCMFormat(sampleRate: 48_000, channels: 2))
+        XCTAssertTrue(sink.state.isReady)
+        XCTAssertTrue(sink.state.isStreaming)
+
+        let inFrames = 640
+        var input = [Float](repeating: 0, count: inFrames * 2)
+        for f in 0..<inFrames {
+            let v = Float(sin(2.0 * .pi * 1_000.0 * Double(f) / 16_000.0)) * 0.5
+            input[2 * f] = v
+            input[2 * f + 1] = -v
+        }
+        let accepted = input.withUnsafeBufferPointer { sink.write($0.baseAddress!, frames: inFrames) }
+        XCTAssertEqual(accepted, inFrames)
+
+        var output = [Float](repeating: 0, count: 1_024 * 2)
+        let read = consumer.consumerRead(into: &output, frames: 1_024, activeGeneration: consumer.formatGeneration)
+        guard case .frames(let count) = read else {
+            return XCTFail("expected resampled frames, got \(read)")
+        }
+        XCTAssertGreaterThan(count, 500)
+        let peak = output.prefix(count * 2).map(abs).max() ?? 0
+        XCTAssertEqual(peak, 0.5, accuracy: 0.05)
+        sink.stop()
+    }
+
+    func testHALSinkInvalidFormatThrowsAndSurfacesErrorInState() {
+        let devices = [hal]
+        let sink = HALSharedMemoryVirtualMicSink(devices: { devices })
+        XCTAssertThrowsError(try sink.start(format: PCMFormat(sampleRate: 48_000, channels: 1)))
+        XCTAssertFalse(sink.state.isReady)
+        XCTAssertFalse(sink.state.isStreaming)
+        XCTAssertTrue(sink.state.detail.contains("stereo PCM"), sink.state.detail)
+    }
 }

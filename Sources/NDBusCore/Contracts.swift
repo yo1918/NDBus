@@ -18,6 +18,15 @@ public struct PCMFormat: Codable, Sendable, Hashable {
 public enum HiResSampleRate {
     public static let supported: [Double] = [44_100, 48_000, 88_200, 96_000, 192_000]
     public static func isSupported(_ rate: Double) -> Bool { supported.contains(rate) }
+
+    /// Returns a supported virtual-microphone sample rate for `sourceRate`.
+    /// Native Hi-Res rates (`44.1 / 48 / 88.2 / 96 / 192 kHz`) pass through unchanged.
+    public static func virtualMicRate(for sourceRate: Double) -> Double {
+        if isSupported(sourceRate) { return sourceRate }
+        if sourceRate > 192_000 { return 192_000 }
+        if sourceRate == 11_025 || sourceRate == 22_050 { return 44_100 }
+        return 48_000
+    }
 }
 
 /// Bidirectional audio routes between Main Mac (controller) and Remote Mac (agent).

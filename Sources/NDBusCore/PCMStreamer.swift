@@ -63,6 +63,7 @@ public final class PCMStreamSender: @unchecked Sendable {
     private let packet: UnsafeMutableRawPointer
     private let lock = NSLock()
     private var destination: sockaddr_in
+    private var resampler: StreamingResampler?
     private var _onChecksum: (@Sendable (StreamChecksum) -> Void)?
     // 0 streamID, 1 packetsSent, 2 sendErrors, 3 droppedFrames, 4 sampleRate bits, 5 maxBacklogFrames
     private let flags = AtomicSlotBlock(count: 6)
@@ -107,8 +108,28 @@ public final class PCMStreamSender: @unchecked Sendable {
     public var format: PCMFormat { PCMFormat(sampleRate: Double(bitPattern: flags.u64(4).load()), channels: channels) }
 
     public func setSampleRate(_ rate: Double) {
+        lock.withLock { resampler = nil }
         flags.u64(4).store(rate.bitPattern)
         flags.u64(5).store(UInt64(max(framesPerPacket * 4, Int(maxBacklogSeconds * rate))))
+    }
+
+    /// Enables non-realtime sample-rate conversion before sending UDP packets (e.g. 16 kHz mic → 48 kHz).
+    public func setResampling(inputSampleRate: Double, outputSampleRate: Double) {
+        if inputSampleRate == outputSampleRate {
+            setSampleRate(outputSampleRate)
+            return
+        }
+        let converter = StreamingResampler(inputSampleRate: inputSampleRate,
+                                           outputSampleRate: outputSampleRate,
+                                           channels: channels,
+                                           maxOutputBlockFrames: framesPerPacket)
+        let effectiveBacklogSeconds = inputSampleRate < 44_100 ? max(maxBacklogSeconds, 0.10) : maxBacklogSeconds
+        let minBacklog = Int(ceil(Double(framesPerPacket) * converter.step)) * 4
+            + converter.inputFramesNeeded(outputFrames: framesPerPacket)
+        let maxBacklog = max(minBacklog, Int(effectiveBacklogSeconds * inputSampleRate))
+        lock.withLock { resampler = converter }
+        flags.u64(4).store(outputSampleRate.bitPattern)
+        flags.u64(5).store(UInt64(maxBacklog))
     }
 
     public func updateDestination(host: String, port: UInt16) throws {
@@ -141,23 +162,48 @@ public final class PCMStreamSender: @unchecked Sendable {
         var streamFrame: UInt64 = 0
         var nextFlags = PCMPacket.flagDiscontinuity
         let checksumAccumulator = StreamChecksumAccumulator(route: route)
+        let converter = lock.withLock { resampler }
         while keepRunning() {
             let rate = Double(bitPattern: flags.u64(4).load())
             let maxBacklogFrames = Int(flags.u64(5).load())
             let available = view.availableToRead
-            if available > maxBacklogFrames {
-                // 네트워크가 막혔다 풀리면 오래된 오디오를 보내지 않고 지연을 다시 짧게 맞춥니다.
-                // 버린 만큼 streamFrame을 건너뛰어 수신 측이 빈 구간(gap)으로 정확히 알게 합니다.
-                let dropped = view.discard(frames: available - framesPerPacket * 2)
-                streamFrame &+= UInt64(dropped)
-                flags.u64(3).add(UInt64(dropped))
-                continue
+            let frames: Int
+            if let converter {
+                let pull = converter.inputFramesNeeded(outputFrames: framesPerPacket)
+                if available > maxBacklogFrames {
+                    let keep = max(pull, Int(ceil(Double(framesPerPacket) * converter.step)) * 2)
+                    let dropped = view.discard(frames: max(0, available - keep))
+                    converter.reset()
+                    streamFrame &+= UInt64((Double(dropped) / converter.step).rounded())
+                    flags.u64(3).add(UInt64(dropped))
+                    nextFlags = PCMPacket.flagDiscontinuity
+                    continue
+                }
+                guard available >= pull else {
+                    let missing = max(1, pull - available)
+                    usleep(useconds_t(min(5_000.0, max(200.0, Double(missing) / converter.inputSampleRate * 500_000.0))))
+                    continue
+                }
+                guard converter.process(from: view, into: payload, outputFrames: framesPerPacket) else {
+                    usleep(500)
+                    continue
+                }
+                frames = framesPerPacket
+            } else {
+                if available > maxBacklogFrames {
+                    // 네트워크가 막혔다 풀리면 오래된 오디오를 보내지 않고 지연을 다시 짧게 맞춥니다.
+                    // 버린 만큼 streamFrame을 건너뛰어 수신 측이 빈 구간(gap)으로 정확히 알게 합니다.
+                    let dropped = view.discard(frames: available - framesPerPacket * 2)
+                    streamFrame &+= UInt64(dropped)
+                    flags.u64(3).add(UInt64(dropped))
+                    continue
+                }
+                guard available >= framesPerPacket else {
+                    usleep(useconds_t(max(200, Double(framesPerPacket) / rate * 250_000)))
+                    continue
+                }
+                frames = view.read(into: payload, frames: framesPerPacket)
             }
-            guard available >= framesPerPacket else {
-                usleep(useconds_t(max(200, Double(framesPerPacket) / rate * 250_000)))
-                continue
-            }
-            let frames = view.read(into: payload, frames: framesPerPacket)
             let header = PCMPacket.Header(route: route, channels: channels, flags: nextFlags, sampleRate: rate,
                                           frameCount: frames, streamID: streamID, streamFrame: streamFrame)
             PCMPacket.writeHeader(header, to: packet)
